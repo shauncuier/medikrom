@@ -20,4 +20,9 @@ final class TenantMismatch extends RuntimeException
     {
         return new self("[{$model}]::{$method}() cannot be confined to the current workspace; run it inside Tenancy::system().");
     }
+
+    public static function aliasedColumn(string $model, string $column): self
+    {
+        return new self("Refusing [{$model}] write using non-canonical tenant column [{$column}].");
+    }
 }

@@ -196,3 +196,48 @@ it('lets the owning workspace save and delete its own instances', function () {
     $a->delete();
     expect(owners())->toBe([$this->b->id => 1]);
 });
+
+dataset('tenant column case variants', ['ORGANIZATION_ID', 'Organization_Id', 'Practice_Doctor_Id', 'tenant_probes.ORGANIZATION_ID']);
+
+it('rejects case-variant tenant columns in builder updates', function (string $key) {
+    $target = str_contains(strtolower($key), 'practice') ? $this->practice->id : $this->b->id;
+
+    expect(fn () => TenantProbe::query()->update([$key => $target]))->toThrow(TenantMismatch::class)
+        ->and(fn () => TenantProbe::query()->increment('amount', 1, [$key => $target]))->toThrow(TenantMismatch::class);
+
+    expect(owners())->toBe([$this->a->id => 1, $this->b->id => 1]);
+})->with('tenant column case variants');
+
+it('rejects case-variant tenant columns in inserts and creates', function (string $key) {
+    $target = str_contains(strtolower($key), 'practice') ? $this->practice->id : $this->b->id;
+    $key = Str::afterLast($key, '.');
+
+    expect(fn () => TenantProbe::insert(['id' => (string) Str::uuid7(), $key => $target, 'name' => 'x']))->toThrow(TenantMismatch::class)
+        ->and(fn () => TenantProbe::upsert([[$key => $target, 'name' => 'x', 'amount' => 0]], ['organization_id', 'name'], ['amount']))->toThrow(TenantMismatch::class)
+        ->and(fn () => TenantProbe::createQuietly([$key => $target, 'name' => 'x']))->toThrow(TenantMismatch::class)
+        ->and(fn () => TenantProbe::forceCreate([$key => $target, 'name' => 'x']))->toThrow(TenantMismatch::class)
+        ->and(fn () => Tenancy::system(fn () => TenantProbe::forceCreate(['organization_id' => $this->a->id, $key => $target, 'name' => 'x'])))
+        ->toThrow(TenantMismatch::class);
+
+    expect(owners())->toBe([$this->a->id => 1, $this->b->id => 1]);
+})->with('tenant column case variants');
+
+it('rejects case-variant tenant columns on instance save', function (string $key) {
+    $target = str_contains(strtolower($key), 'practice') ? $this->practice->id : $this->b->id;
+    $probe = TenantProbe::where('name', 'a1')->sole();
+    $probe->setAttribute(Str::afterLast($key, '.'), $target);
+
+    expect(fn () => $probe->save())->toThrow(TenantMismatch::class)
+        ->and(fn () => $probe->saveQuietly())->toThrow(TenantMismatch::class);
+
+    expect(owners())->toBe([$this->a->id => 1, $this->b->id => 1]);
+})->with('tenant column case variants');
+
+it('re-checks the tenant after creating listeners on saveOrIgnore', function () {
+    TenantProbe::creating(fn (TenantProbe $probe) => $probe->organization_id = test()->b->id);
+
+    expect(fn () => (new TenantProbe(['name' => 'x']))->saveOrIgnore())->toThrow(TenantMismatch::class)
+        ->and(fn () => TenantProbe::create(['name' => 'y']))->toThrow(TenantMismatch::class);
+
+    expect(owners())->toBe([$this->a->id => 1, $this->b->id => 1]);
+});

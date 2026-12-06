@@ -27,6 +27,8 @@ class TenantBuilder extends Builder
      */
     public static function ownRow(array $row, string $model): array
     {
+        self::assertCanonicalTenantKeys(array_keys($row), $model);
+
         $context = app(TenantContext::class);
 
         if ($context->inSystemMode()) {
@@ -48,12 +50,34 @@ class TenantBuilder extends Builder
         return [...$row, $column => $workspace->id, $other => null];
     }
 
+    /**
+     * SQLite resolves identifiers case-insensitively, so ORGANIZATION_ID must be treated as organization_id.
+     */
+    public static function isTenantColumn(mixed $column): bool
+    {
+        return is_string($column) && in_array(strtolower(Str::afterLast($column, '.')), self::TENANT_COLUMNS, true);
+    }
+
     /** @param  iterable<array-key, mixed>  $columns */
     public static function assertNoTenantColumns(iterable $columns, string $model): void
     {
         foreach ($columns as $column) {
-            if (is_string($column) && in_array(Str::afterLast($column, '.'), self::TENANT_COLUMNS, true)) {
+            if (self::isTenantColumn($column)) {
                 throw TenantMismatch::immutable($model);
+            }
+        }
+    }
+
+    /**
+     * Only the exact lower-case names are checked against the context; any other spelling is refused.
+     *
+     * @param  iterable<array-key, mixed>  $columns
+     */
+    public static function assertCanonicalTenantKeys(iterable $columns, string $model): void
+    {
+        foreach ($columns as $column) {
+            if (self::isTenantColumn($column) && ! in_array($column, self::TENANT_COLUMNS, true)) {
+                throw TenantMismatch::aliasedColumn($model, (string) $column);
             }
         }
     }

@@ -5,6 +5,7 @@ namespace App\Domain\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Arr;
 
 /**
  * Create/update checks live in perform* overrides rather than model events so that the
@@ -71,18 +72,27 @@ trait BelongsToTenant
     /** @param  Builder<static>  $query */
     protected function performUpdate(Builder $query): bool
     {
-        if ($this->isDirty(TenantBuilder::TENANT_COLUMNS)) {
-            throw TenantMismatch::immutable(static::class);
-        }
+        TenantBuilder::assertNoTenantColumns(array_keys($this->getDirty()), static::class);
 
         $this->assertOwnedByContext();
 
         return parent::performUpdate($query);
     }
 
+    /**
+     * Re-checked here because creating listeners run after performInsert*() fills the tenant,
+     * and performInsertOrIgnore() writes through toBase(), bypassing TenantBuilder.
+     *
+     * @return array<string, mixed>
+     */
+    protected function getAttributesForInsert(): array
+    {
+        return TenantBuilder::ownRow(parent::getAttributesForInsert(), static::class);
+    }
+
     /** @return array<array-key, mixed> */
     private function ownedTenantColumns(): array
     {
-        return TenantBuilder::ownRow($this->only(TenantBuilder::TENANT_COLUMNS), static::class);
+        return Arr::only(TenantBuilder::ownRow($this->getAttributes(), static::class), TenantBuilder::TENANT_COLUMNS);
     }
 }
