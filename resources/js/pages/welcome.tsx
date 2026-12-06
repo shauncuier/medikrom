@@ -15,7 +15,7 @@ export default function Welcome() {
             <Head title={t('welcome.title')} />
             <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background p-6 text-foreground">
                 <div className="flex flex-col items-center gap-3 text-center">
-                    <AppLogoIcon className="size-12 fill-current" />
+                    <AppLogoIcon size="lg" className="size-12" />
                     <h1 className="text-2xl font-semibold">{name}</h1>
                     <p className="text-sm text-muted-foreground">
                         {t('welcome.tagline')}
