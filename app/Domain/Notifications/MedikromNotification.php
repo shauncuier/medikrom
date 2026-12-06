@@ -95,7 +95,7 @@ abstract class MedikromNotification extends Notification implements ShouldQueue
         }
 
         if (in_array('sms', $channels, true)) {
-            $phone = $notifiable->routeNotificationFor('sms', $this);
+            $phone = method_exists($notifiable, 'routeNotificationFor') ? $notifiable->routeNotificationFor('sms', $this) : null;
 
             if (! is_string($phone) || ! Phone::isValid($phone)) {
                 throw new InvalidSmsRecipient;
@@ -133,15 +133,18 @@ abstract class MedikromNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $key = 'notifications.events.'.$this->event().'.mail';
-
         $message = (new MailMessage)
-            ->subject(__("{$key}.subject", $this->variables()))
-            ->line(__("{$key}.body", $this->variables()));
+            ->subject($this->template('mail.subject'))
+            ->line($this->template('mail.body'));
 
         $action = $this->mailAction();
 
         return $action === null ? $message : $message->action($action['label'], $action['url']);
+    }
+
+    private function template(string $part): string
+    {
+        return __('notifications.events.'.$this->event().'.'.$part, $this->variables());
     }
 
     /**
