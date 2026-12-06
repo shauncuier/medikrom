@@ -74,20 +74,28 @@ export default function Welcome() {
                         )}
                     </section>
 
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        {benefits.map((key) => (
-                            <div
-                                key={key}
-                                className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5 text-card-foreground"
-                            >
-                                <h2 className="text-lg font-semibold">
-                                    {t(`welcome.benefits.${key}.title`)}
-                                </h2>
-                                <p className="text-sm text-muted-foreground">
-                                    {t(`welcome.benefits.${key}.body`)}
-                                </p>
-                            </div>
-                        ))}
+                    <section aria-labelledby="benefits-heading">
+                        <h2 id="benefits-heading" className="sr-only">
+                            {t('welcome.benefits_heading')}
+                        </h2>
+                        <ul
+                            role="list"
+                            className="grid list-none gap-4 sm:grid-cols-3"
+                        >
+                            {benefits.map((key) => (
+                                <li
+                                    key={key}
+                                    className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5 text-card-foreground"
+                                >
+                                    <h3 className="text-lg font-semibold">
+                                        {t(`welcome.benefits.${key}.title`)}
+                                    </h3>
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(`welcome.benefits.${key}.body`)}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
                     </section>
 
                     <p className="text-sm text-muted-foreground">

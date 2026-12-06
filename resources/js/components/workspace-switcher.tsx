@@ -11,10 +11,34 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useT } from '@/lib/i18n';
+import type { Workspace } from '@/types';
 
 export function WorkspaceSwitcher() {
-    const t = useT();
     const { workspace, workspaces } = usePage().props;
+
+    return (
+        <WorkspaceSwitcherMenu
+            workspace={workspace}
+            workspaces={workspaces}
+            onChoose={(id) =>
+                router.post(CurrentWorkspaceController.store().url, {
+                    workspace: id,
+                })
+            }
+        />
+    );
+}
+
+export function WorkspaceSwitcherMenu({
+    workspace,
+    workspaces,
+    onChoose,
+}: {
+    workspace: Workspace | null;
+    workspaces: Workspace[];
+    onChoose: (id: string) => void;
+}) {
+    const t = useT();
 
     if (workspaces.length === 0) {
         return null;
@@ -22,9 +46,7 @@ export function WorkspaceSwitcher() {
 
     const choose = (id: string) => {
         if (id !== workspace?.id) {
-            router.post(CurrentWorkspaceController.store().url, {
-                workspace: id,
-            });
+            onChoose(id);
         }
     };
 
@@ -35,8 +57,8 @@ export function WorkspaceSwitcher() {
                     type="button"
                     variant="outline"
                     className="min-h-11 max-w-56 justify-between gap-2 px-3"
-                    aria-label={t('workspaces.switch')}
                 >
+                    <span className="sr-only">{t('workspaces.switch')}</span>
                     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
                         <span className="w-full truncate text-sm">
                             {workspace?.name ?? t('workspaces.select')}

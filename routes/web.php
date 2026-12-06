@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+// Local component sheet; never registered outside local, testing and e2e.
+if (app()->environment(['local', 'testing', 'e2e'])) {
+    Route::inertia('dev/components', 'dev/components')->name('dev.components');
+}
+
 Route::put('locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {

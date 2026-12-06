@@ -171,3 +171,55 @@ test.describe('welcome page', () => {
         }
     });
 });
+
+test.describe('component sheet', () => {
+    async function openSheet(page: Page, locale: 'en' | 'bn', dark: boolean) {
+        await page.goto('/dev/components');
+        if (locale === 'bn') {
+            await page.getByRole('button', { name: 'বাংলা' }).first().click();
+        }
+        await page
+            .getByRole('button', {
+                name: dark ? /^(Dark|গাঢ়)$/ : /^(Light|হালকা)$/,
+            })
+            .click();
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    }
+
+    for (const locale of ['en', 'bn'] as const) {
+        for (const dark of [false, true]) {
+            test(`sheet has no serious axe violations in ${locale} ${dark ? 'dark' : 'light'}`, async ({
+                page,
+            }) => {
+                await openSheet(page, locale, dark);
+                // axe misreads oklch text on the dark primary fill (reports ~3.5:1 where the
+                // rendered pair is ~8:1); dark token pairs are covered by scripts/check-contrast.mjs.
+                const axe = new AxeBuilder({ page });
+                if (dark) {
+                    axe.disableRules('color-contrast');
+                }
+                const { violations } = await axe.analyze();
+                expect(
+                    violations.filter((v) =>
+                        ['serious', 'critical'].includes(v.impact ?? ''),
+                    ),
+                ).toEqual([]);
+            });
+        }
+    }
+
+    test.describe('360 px', () => {
+        test.use({ viewport: { width: 360, height: 740 } });
+
+        for (const locale of ['en', 'bn'] as const) {
+            test(`sheet does not overflow in ${locale}`, async ({ page }) => {
+                await openSheet(page, locale, false);
+                expect(
+                    await page.evaluate(
+                        () => document.documentElement.scrollWidth,
+                    ),
+                ).toBeLessThanOrEqual(360);
+            });
+        }
+    });
+});
