@@ -8,7 +8,19 @@ Plan: `docs/superpowers/plans/2026-12-07-phase-0-1-foundation.md`
 
 Renamed to Medikrom (মেডিক্রম): config, mail and logging fallbacks, `.env.example`, page title. Pulse logo, wordmark, favicon and apple-touch-icon (`scripts/build-icons.mjs`). Design tokens (tinted neutrals, info, destructive-text and warning-text, Bangla type scale) and `scripts/check-contrast.mjs` in `ci:check`. Welcome page in English and Bangla, `QueueStatusBadge`, `EmptyState`, and a local `/dev/components` sheet.
 
+## Module: notifications (done 2026-12-07)
+
+Spec: `docs/superpowers/specs/SPEC-notifications.md`. Laravel notifications with a custom `sms` channel and a logging wrapper around `mail`; `MedikromNotification` base (queued SMS/email, 3 tries, backoff 30 s / 2 min / 10 min; inbox row written at once). `SmsGateway` (log driver default, `FakeSmsGateway` for tests), `SmsContentGuard` (SMS-safe variables, 70/160-character segments), `App\Support\Phone`, `sms_logs` / `email_logs` (hashed recipient, no body), `OtpCode` and `InvitationSent` with EN/BN templates, `notification.otp_sent` / `notification.invitation_sent` audit rows, `/notifications` inbox and header bell.
+
 ## Known gaps
+
+- SMS provider not chosen: log driver only (D5).
+- Notifications follow-ups:
+    - Delivery attempts are counted by the channel; a job killed by a timeout or a worker crash is not counted, so its log row can stay `queued`.
+    - Production SMS over the segment limit is cut before the first variable that does not fit and the event link is appended; there is no alert yet.
+    - Users have no phone number yet, so signed-in users get OTP codes by email only; `identity` adds the phone and the `sms` route.
+    - `sms_logs` / `email_logs` reads are not yet restricted to `Tenancy::system()` (no reader exists until `admin-console`).
+    - Inbox shows all unread and the newest 50 read notifications; no pagination yet.
 
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.

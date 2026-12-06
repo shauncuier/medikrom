@@ -1,6 +1,6 @@
 # Spec: notifications — V1
 
-Status: **approved** 2026-12-07 (owner: "complete major part as soon as possible"; Claude's recommendations apply to open questions). Module id: `notifications` ([capability map](capability-map.md)). Date: 2026-12-07.
+Status: **implemented** (approved 2026-12-07; owner: "complete major part as soon as possible"; Claude's recommendations apply to open questions). Module id: `notifications` ([capability map](capability-map.md)). Date: 2026-12-07.
 Source rules: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §2 rule 4, §17; market report (SMS ৳0.15–0.65, BTRC-authorised aggregators only, feature phones ~half of new handsets); [`UX-STRATEGY.md`](../../UX-STRATEGY.md) §6 (SMS ≤ 1 Bangla segment, no clinical text).
 
 ## Assumptions I'm making
