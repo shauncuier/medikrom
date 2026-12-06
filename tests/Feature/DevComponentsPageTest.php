@@ -5,7 +5,11 @@ use Illuminate\Http\Request;
 
 test('component sheet renders in testing', function () {
     $this->get('/dev/components')->assertOk()->assertInertia(fn ($page) => $page
-        ->component('dev/components'));
+        ->component('dev/components')
+        ->where('strings.title', 'Component sheet'));
+
+    $this->withCookie('df_locale', 'bn')->get('/dev/components')->assertInertia(fn ($page) => $page
+        ->where('strings.title', 'কম্পোনেন্ট শিট'));
 
     expect(route('dev.components', absolute: false))->toBe('/dev/components');
 });
@@ -40,3 +44,10 @@ test('queue status labels exist in english and bangla', function (string $status
 
     expect(trans('app.queue.status.'.$status, [], 'bn'))->not->toBe(trans('app.queue.status.'.$status, [], 'en'));
 })->with(['booked', 'waiting', 'with_doctor', 'done', 'no_show', 'cancelled']);
+
+test('component sheet strings are not shipped to every page', function () {
+    $this->get('/login')->assertInertia(fn ($page) => $page
+        ->has('translations.brand')
+        ->missing('translations.dev_components')
+        ->missing('strings'));
+});

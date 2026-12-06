@@ -46,8 +46,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { WorkspaceSwitcherMenu } from '@/components/workspace-switcher';
 import { useAppearance } from '@/hooks/use-appearance';
-import { useT } from '@/lib/i18n';
+import { translate } from '@/lib/i18n';
 import type { Workspace } from '@/types';
+import type { Translations } from '@/types/i18n';
 
 const demoWorkspaces: Workspace[] = [
     { id: 'demo-clinic', type: 'org', name: 'Demo Clinic', role: 'DOCTOR' },
@@ -94,8 +95,7 @@ function Row({ children }: { children: ReactNode }) {
     return <div className="flex flex-wrap items-center gap-3">{children}</div>;
 }
 
-export default function Components() {
-    const t = useT();
+export default function Components({ strings }: { strings: Translations }) {
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const [workspace, setWorkspace] = useState<Workspace>(demoWorkspaces[0]);
     const nameId = useId();
@@ -106,7 +106,7 @@ export default function Components() {
     const checkId = useId();
     const selectId = useId();
     const toggleId = useId();
-    const d = (key: string) => t(`dev_components.${key}`);
+    const d = (key: string) => translate(strings, key);
 
     return (
         <>

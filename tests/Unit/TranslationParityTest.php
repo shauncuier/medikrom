@@ -49,13 +49,13 @@ test('bangla strings keep every placeholder', function (string $file) {
     }
 })->with(fn () => langFiles('en'));
 
-test('app strings are not blank in either locale', function () {
+test('app and dev strings are not blank in either locale', function (string $file) {
     foreach (['en', 'bn'] as $locale) {
-        foreach (Arr::dot(require langBase("lang/{$locale}/app.php")) as $key => $value) {
-            expect(trim((string) $value))->not->toBe('', "{$locale}.app.{$key}");
+        foreach (Arr::dot(require langBase("lang/{$locale}/{$file}.php")) as $key => $value) {
+            expect(trim((string) $value))->not->toBe('', "{$locale}.{$file}.{$key}");
         }
     }
-});
+})->with(['app', 'dev']);
 
 test('json translations cover every literal key used by the application', function () {
     $bn = json_decode(file_get_contents(langBase('lang/bn.json')), true, flags: JSON_THROW_ON_ERROR);
