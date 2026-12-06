@@ -84,3 +84,24 @@ it('throws on unsupported drivers', function () {
         config(['database.default' => $default]);
     }
 });
+
+it('guards the connection it is given, not the default one', function () {
+    config(['database.connections.side' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
+    Schema::connection('side')->create('guard_probe', function ($table) {
+        $table->increments('id');
+        $table->string('organization_id')->nullable();
+        $table->string('practice_doctor_id')->nullable();
+    });
+
+    Guards::exactlyOneTenant('guard_probe', 'side');
+
+    expect(fn () => DB::connection('side')->table('guard_probe')->insert(['organization_id' => null, 'practice_doctor_id' => null]))
+        ->toThrow(QueryException::class);
+
+    DB::table('guard_probe')->insert(['organization_id' => null, 'practice_doctor_id' => null]);
+    expect(DB::table('guard_probe')->count())->toBe(1);
+
+    Guards::dropExactlyOneTenant('guard_probe', 'side');
+    DB::connection('side')->table('guard_probe')->insert(['organization_id' => null, 'practice_doctor_id' => null]);
+    expect(DB::connection('side')->table('guard_probe')->count())->toBe(1);
+});

@@ -208,6 +208,13 @@ it('rejects case-variant tenant columns in builder updates', function (string $k
     expect(owners())->toBe([$this->a->id => 1, $this->b->id => 1]);
 })->with('tenant column case variants');
 
+it('rejects json-path updates of tenant columns', function (string $key) {
+    expect(fn () => TenantProbe::query()->update([$key => 1]))->toThrow(TenantMismatch::class)
+        ->and(fn () => Tenancy::system(fn () => TenantProbe::query()->update([$key => 1])))->toThrow(TenantMismatch::class);
+
+    expect(owners())->toBe([$this->a->id => 1, $this->b->id => 1]);
+})->with(['organization_id->x', 'tenant_probes.practice_doctor_id->a->b', 'ORGANIZATION_ID->x']);
+
 it('rejects case-variant tenant columns in inserts and creates', function (string $key) {
     $target = str_contains(strtolower($key), 'practice') ? $this->practice->id : $this->b->id;
     $key = Str::afterLast($key, '.');

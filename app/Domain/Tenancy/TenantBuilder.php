@@ -55,7 +55,8 @@ class TenantBuilder extends Builder
      */
     public static function isTenantColumn(mixed $column): bool
     {
-        return is_string($column) && in_array(strtolower(Str::afterLast($column, '.')), self::TENANT_COLUMNS, true);
+        // `organization_id->path` is a JSON update of the tenant column itself.
+        return is_string($column) && in_array(strtolower(Str::afterLast(Str::before($column, '->'), '.')), self::TENANT_COLUMNS, true);
     }
 
     /** @param  iterable<array-key, mixed>  $columns */
