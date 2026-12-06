@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Notifications\Sms\SmsGateway;
+use App\Domain\Notifications\Sms\SmsGateways;
 use App\Domain\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -18,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->singleton(SmsGateway::class, fn () => SmsGateways::make());
     }
 
     /**
