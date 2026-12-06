@@ -24,7 +24,8 @@ final class Audit
     {
         $workspace = app(TenantContext::class)->workspace();
         $request = app()->bound('request') ? request() : null;
-        $ip = $request?->ip();
+        // A console or queue process gets a synthetic request (127.0.0.1); hashing that would mislead.
+        $ip = app()->runningInConsole() && ! app()->runningUnitTests() ? null : $request?->ip();
         $requestId = $request?->headers->get(AssignRequestId::HEADER);
 
         return AuditLog::create([

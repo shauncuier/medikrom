@@ -98,11 +98,15 @@ it('reads through scopes, newest first', function () {
     $other = makeLog(['organization_id' => (string) fake()->uuid(), 'created_at' => now()->subDay()]);
 
     Tenancy::system(function () use ($user, $workspace, $old, $new, $other) {
-        expect(AuditLog::query()->latestFirst()->pluck('id')->all())->toBe([$new->id, $other->id, $old->id])
-            ->and(AuditLog::forAction(AuditAction::TenancySystem)->pluck('id')->all())->toBe([$new->id])
-            ->and(AuditLog::forActor($user->id)->pluck('id')->all())->toBe([$old->id])
-            ->and(AuditLog::forWorkspace($workspace)->pluck('id')->all())->toBe([$old->id])
-            ->and(AuditLog::forEntity('doc', 'e1')->pluck('id')->all())->toBe([$old->id])
-            ->and(AuditLog::between(now()->subDays(2), now()->addMinute())->latestFirst()->pluck('id')->all())->toBe([$new->id, $other->id]);
+        // Entering system mode wrote its own tenancy.system row; the scopes under test ignore it.
+        $entry = AuditLog::query()->latestFirst()->value('id');
+        $ids = fn ($query) => $query->pluck('id')->reject(fn ($id) => $id === $entry)->values()->all();
+
+        expect($ids(AuditLog::query()->latestFirst()))->toBe([$new->id, $other->id, $old->id])
+            ->and($ids(AuditLog::forAction(AuditAction::TenancySystem)))->toBe([$new->id])
+            ->and($ids(AuditLog::forActor($user->id)))->toBe([$old->id])
+            ->and($ids(AuditLog::forWorkspace($workspace)))->toBe([$old->id])
+            ->and($ids(AuditLog::forEntity('doc', 'e1')))->toBe([$old->id])
+            ->and($ids(AuditLog::between(now()->subDays(2), now()->addMinute())->latestFirst()))->toBe([$new->id, $other->id]);
     });
 });

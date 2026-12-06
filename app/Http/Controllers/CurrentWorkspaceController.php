@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Tenancy\Workspace;
 use App\Http\Middleware\ResolveTenant;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +27,14 @@ class CurrentWorkspaceController extends Controller
 
         $membership = ResolveTenant::find($memberships, $validated['workspace']) ?? abort(422);
         $workspace = $membership->workspace;
+
+        $previous = $request->cookie(ResolveTenant::COOKIE);
+        $from = is_string($previous) ? Workspace::parse($previous) : null;
+
+        Audit::record(AuditAction::WorkspaceSwitch, null, [
+            ...($from === null ? [] : ['from' => (string) $from]),
+            'to' => (string) $workspace,
+        ]);
 
         Cookie::queue(Cookie::make(
             ResolveTenant::COOKIE,

@@ -12,7 +12,10 @@ Renamed to Medikrom (মেডিক্রম): config, mail and logging fallbac
 
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.
-- `Tenancy::system()` is audited only via an info log (`tenancy.system`); the audit table arrives in Phase 8.
+- `audit_logs`: the production runtime DB user must lack UPDATE/DELETE on `audit_logs` (Phase 10).
+- Configure trusted proxies before relying on `ip_hash` behind a load balancer.
+- Rotating `APP_KEY` changes future `ip_hash` values (no correlation across a rotation).
+- The PostgreSQL append-only trigger, the JSON `::text` compare and the TRUNCATE trigger are written but untested until CI runs PostgreSQL.
 - Tenant isolation escape hatches (explicit, review on sight): `DB::table()` on tenant tables, `->toBase()` / `->getQuery()` on a tenant builder, and `withoutGlobalScopes()` (reads only; `TenantBuilder` still confines writes outside `Tenancy::system()`). `scripts/check-raw-sql.sh` fails CI on `DB::table()`, the `DB::` write helpers, raw clauses and `toBase()` / `getQuery()` outside `app/Support/Database/` and `TenantBuilder.php`.
 - Outside system mode `insertUsing`, `insertOrIgnoreUsing`, `updateOrInsert`, `updateFrom` and `truncate` on tenant models are refused; `upsert` must include the tenant column in its conflict target.
 - Upsert confinement relies on `ON CONFLICT` semantics (SQLite/PostgreSQL); MySQL's `ON DUPLICATE KEY UPDATE` fires on any unique key and would not be safe.

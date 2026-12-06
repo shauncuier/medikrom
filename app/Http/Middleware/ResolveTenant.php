@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditAction;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceMembership;
@@ -79,13 +81,32 @@ class ResolveTenant
 
         if ($request->headers->has(self::HEADER)) {
             $value = $request->headers->get(self::HEADER);
+            $source = 'header';
         } elseif ($queryAllowed && $request->query->has('tenant')) {
             $value = $request->query->all()['tenant'];
+            $source = 'query';
         } else {
             return null;
         }
 
-        return self::find($memberships, $value) ?? $this->notFound($request);
+        $membership = self::find($memberships, $value);
+
+        if ($membership === null) {
+            $this->auditRefusal($value, $source);
+            $this->notFound($request);
+        }
+
+        return $membership;
+    }
+
+    /** A well-formed workspace the user is not in is worth a row; malformed values are just noise. */
+    private function auditRefusal(mixed $value, string $source): void
+    {
+        $requested = is_string($value) ? Workspace::parse($value) : null;
+
+        if ($requested !== null) {
+            Audit::record(AuditAction::SecurityCrossTenantDenied, null, ['requested' => (string) $requested, 'source' => $source]);
+        }
     }
 
     /** @param Collection<int, WorkspaceMembership> $memberships */

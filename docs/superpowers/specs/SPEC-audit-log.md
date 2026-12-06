@@ -1,6 +1,6 @@
 # Spec: audit-log — V1
 
-Status: **approved** by owner 2026-12-07. Module id: `audit-log` ([capability map](capability-map.md)). Date: 2026-12-07.
+Status: **implemented** (approved by owner 2026-12-07). Module id: `audit-log` ([capability map](capability-map.md)). Date: 2026-12-07.
 Source rules: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §2 rule 7, §8.2, §9.3 (`audit_logs`), §18.3, §23.
 
 ## Assumptions I'm making

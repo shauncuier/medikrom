@@ -8,7 +8,6 @@ use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\TenantMismatch;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Tests\Fixtures\TenantProbe;
 
@@ -127,16 +126,6 @@ it('keeps the outer system mode on through nested calls', function () {
 
     expect($inner)->toBe([true, 4])
         ->and($context->inSystemMode())->toBeFalse();
-});
-
-it('logs the caller when entering system mode', function () {
-    Log::spy();
-
-    expect(Tenancy::system(fn () => 'done'))->toBe('done');
-
-    Log::shouldHaveReceived('info')->once()->withArgs(
-        fn (string $message, array $context) => $message === 'tenancy.system' && filled($context['caller'] ?? null)
-    );
 });
 
 it('exposes the role and its permissions', function () {
