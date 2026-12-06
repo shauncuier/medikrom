@@ -8,6 +8,7 @@ use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
+use App\Http\Middleware\AssignRequestId;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ function bindRequest(string $ip = '203.0.113.7', ?string $requestId = 'req-12345
 {
     $request = Request::create('/x', 'GET', server: ['REMOTE_ADDR' => $ip]);
     if ($requestId !== null) {
-        $request->headers->set('X-Request-Id', $requestId);
+        $request->headers->set(AssignRequestId::HEADER, $requestId);
     }
     app()->instance('request', $request);
 }
@@ -62,14 +63,15 @@ it('hashes the same ip the same way and never stores or logs the raw ip', functi
     Log::shouldNotHaveReceived('warning');
 });
 
-it('records null actor, tenant columns, ip and request id for a guest in the console', function () {
-    app()->instance('request', Request::create('/'));
+it('records null actor, tenant columns, ip hash and request id for a guest with no request', function () {
+    app()->forgetInstance('request');
     $log = Audit::record(AuditAction::TenancySystem)->fresh();
 
     expect($log->actor_user_id)->toBeNull()
         ->and($log->organization_id)->toBeNull()
         ->and($log->practice_doctor_id)->toBeNull()
         ->and($log->entity_type)->toBeNull()
+        ->and($log->ip_hash)->toBeNull()
         ->and($log->request_id)->toBeNull();
 });
 
@@ -127,13 +129,33 @@ it('accepts an all-digit uuid-shaped value', function () {
     expect($log->fresh()->metadata)->toBe(['id' => '01234567-8901-7234-8567-890123456789']);
 });
 
-it('is the only writer of audit rows in app code', function () {
-    $offenders = collect(File::allFiles(app_path()))
-        ->reject(fn ($file) => $file->getRealPath() === app_path('Domain/Audit/Audit.php'))
-        ->filter(fn ($file) => preg_match('/AuditLog::(create|insert|forceCreate|firstOrCreate|updateOrCreate)|new AuditLog\b|audit_logs/', $file->getContents()) === 1)
+function referencesAuditLogOutsideAuditDomain(iterable $files): array
+{
+    return collect($files)
+        ->reject(fn ($file) => str_starts_with($file->getRealPath(), app_path('Domain/Audit').DIRECTORY_SEPARATOR))
+        ->filter(fn ($file) => preg_match('/\bAuditLog\b|audit_logs/', $file->getContents()) === 1)
         ->map(fn ($file) => $file->getRelativePathname())
         ->values()
         ->all();
+}
 
-    expect($offenders)->toBe([]);
+it('is the only writer of audit rows in app code', function () {
+    expect(referencesAuditLogOutsideAuditDomain(File::allFiles(app_path())))->toBe([]);
 });
+
+it('catches sample violations in the single-writer rule', function (string $code) {
+    $dir = sys_get_temp_dir().'/audit-rule-'.uniqid();
+    mkdir($dir);
+    file_put_contents("{$dir}/Sample.php", "<?php\n{$code}\n");
+
+    try {
+        expect(referencesAuditLogOutsideAuditDomain(File::allFiles($dir)))->toBe(['Sample.php']);
+    } finally {
+        File::deleteDirectory($dir);
+    }
+})->with([
+    'query create' => 'AuditLog::query()->create([]);',
+    'unguarded' => 'AuditLog::unguarded(fn () => 1);',
+    'new model' => '$x = new \\App\\Domain\\Audit\\AuditLog();',
+    'query builder' => 'DB::table("audit_logs")->insert([]);',
+]);

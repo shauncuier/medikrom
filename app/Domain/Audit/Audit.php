@@ -3,6 +3,7 @@
 namespace App\Domain\Audit;
 
 use App\Domain\Tenancy\TenantContext;
+use App\Http\Middleware\AssignRequestId;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
@@ -24,7 +25,7 @@ final class Audit
         $workspace = app(TenantContext::class)->workspace();
         $request = app()->bound('request') ? request() : null;
         $ip = $request?->ip();
-        $requestId = $request?->headers->get('X-Request-Id');
+        $requestId = $request?->headers->get(AssignRequestId::HEADER);
 
         return AuditLog::create([
             'action' => $action,
