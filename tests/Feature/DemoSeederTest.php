@@ -72,3 +72,14 @@ it('seeds demo accounts outside local only when SEED_DEMO is set', function () {
 
     expect(User::where('is_demo', true)->count())->toBe(6);
 });
+
+it('gives the demo admin one unread invitation in the inbox, once', function () {
+    $this->seed(DemoWorkspaceSeeder::class);
+    $this->seed(DemoWorkspaceSeeder::class);
+
+    $admin = User::where('email', 'admin@example.com')->firstOrFail();
+
+    expect($admin->unreadNotifications()->count())->toBe(1)
+        ->and($admin->notifications()->sole()->type)->toBe('invitation.sent')
+        ->and(User::where('email', 'patient@example.com')->firstOrFail()->notifications()->count())->toBe(0);
+});

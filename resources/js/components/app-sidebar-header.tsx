@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { NotificationBell } from '@/components/notification-bell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
@@ -19,6 +20,7 @@ export function AppSidebarHeader({
             </div>
             <div className="flex items-center gap-1">
                 <WorkspaceSwitcher />
+                <NotificationBell />
                 <LanguageSwitcher />
             </div>
         </header>

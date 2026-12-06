@@ -39,4 +39,9 @@ return [
         ],
     ],
 
+    'fallback' => [
+        'title' => 'Notification',
+        'body' => 'Open Medikrom for the details.',
+    ],
+
 ];
