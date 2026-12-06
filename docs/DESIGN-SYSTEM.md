@@ -44,7 +44,7 @@ All colours are OKLCH tokens defined in `:root` and `.dark`, mapped in `@theme` 
 | `--success` ✅             | `oklch(0.45 0.12 150)`   | `oklch(0.72 0.15 150)`  | Done, verified, paid                   |
 | `--warning` ✅             | `oklch(0.8 0.15 80)`     | `oklch(0.75 0.14 80)`   | Waiting long, trial ending, offline    |
 | `--warning-foreground` ✅  | `oklch(0.2 0.04 70)`     | `oklch(0.18 0.04 70)`   | Text on warning                        |
-| `--destructive`            | `oklch(0.55 0.2 27)`     | `oklch(0.65 0.19 25)`   | No-show, cancel, errors, allergy       |
+| `--destructive`            | `oklch(0.55 0.2 27)`     | `oklch(0.57 0.19 25)`   | No-show, cancel, errors, allergy       |
 | `--destructive-foreground` | `oklch(0.985 0 0)`       | `oklch(0.985 0 0)`      | **Fix:** text on destructive           |
 | `--info` (new)             | `oklch(0.5 0.12 250)`    | `oklch(0.72 0.11 250)`  | Neutral notices, "booked"              |
 | `--info-foreground` (new)  | `oklch(0.985 0 0)`       | `oklch(0.16 0.03 250)`  | Text on info                           |

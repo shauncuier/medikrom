@@ -67,6 +67,7 @@
             "npm run types:check",
             "bash scripts/check-raw-sql.sh",
             "bash scripts/check-hardcoded-strings.sh",
+            "node scripts/check-contrast.mjs",
             "@test"
         ],
         "types:check": [
