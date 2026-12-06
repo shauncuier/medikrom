@@ -2,6 +2,8 @@
 
 namespace App\Domain\Audit;
 
+use Illuminate\Support\Str;
+
 /**
  * Audit metadata may carry identifiers and codes only, never names, free text or clinical content.
  */
@@ -48,6 +50,10 @@ final class AuditMetadata
         // Phone numbers are banned; no legitimate count or id here has ten digits.
         if (is_int($value)) {
             return abs($value) < self::PHONE_SIZED_INT;
+        }
+
+        if (is_string($value) && Str::isUuid($value)) {
+            return true;
         }
 
         return is_string($value)

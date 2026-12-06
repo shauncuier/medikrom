@@ -66,3 +66,9 @@ it('still accepts uuids, prefixed ids, class names and small ints', function () 
 
     expect(AuditMetadata::validate($metadata))->toBe($metadata);
 });
+
+it('accepts an all-digit uuid-shaped string', function () {
+    $uuid = '01234567-8901-7234-8567-890123456789';
+
+    expect(AuditMetadata::validate(['id' => $uuid]))->toBe(['id' => $uuid]);
+});
