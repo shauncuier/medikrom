@@ -2,7 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Tenancy\Permission;
+use App\Domain\Tenancy\TenantContext;
+use App\Domain\Tenancy\WorkspaceMembership;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -41,7 +46,40 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'workspace' => fn () => $this->currentWorkspace($request)?->toArray(),
+            'workspaces' => fn () => $this->workspaces($request)
+                ->map(fn (WorkspaceMembership $membership) => $membership->toArray())
+                ->all(),
+            'permissions' => fn () => array_map(
+                fn (Permission $permission) => $permission->value,
+                app(TenantContext::class)->permissions(),
+            ),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    private function currentWorkspace(Request $request): ?WorkspaceMembership
+    {
+        $workspace = app(TenantContext::class)->workspace();
+
+        return $workspace === null ? null : $this->workspaces($request)->first(
+            fn (WorkspaceMembership $membership) => (string) $membership->workspace === (string) $workspace,
+        );
+    }
+
+    /** @return Collection<int, WorkspaceMembership> */
+    private function workspaces(Request $request): Collection
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return collect();
+        }
+
+        if (! $request->attributes->has('workspaces')) {
+            $request->attributes->set('workspaces', $user->workspaces());
+        }
+
+        return $request->attributes->get('workspaces');
     }
 }

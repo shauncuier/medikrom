@@ -1,10 +1,15 @@
 <?php
 
+use App\Domain\Doctors\Models\DoctorProfile;
+use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Doctors\PracticeRole;
+use App\Domain\Organizations\Models\Organization;
+use App\Domain\Organizations\Models\OrganizationMember;
 use App\Domain\Organizations\OrganizationRole;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -60,4 +65,21 @@ function enterWorkspace(Workspace $workspace): TenantContext
     $context->set($workspace, $workspace->type === WorkspaceType::Practice ? PracticeRole::Owner : OrganizationRole::Owner);
 
     return $context;
+}
+
+/** @param  array<string, mixed>  $attributes */
+function joinOrganization(User $user, OrganizationRole $role = OrganizationRole::Receptionist, array $attributes = []): Organization
+{
+    $organization = Organization::factory()->create($attributes);
+    OrganizationMember::factory()->for($organization)->for($user)->role($role)->create();
+
+    return $organization;
+}
+
+function joinPractice(User $user, PracticeRole $role = PracticeRole::Receptionist): DoctorProfile
+{
+    $practice = DoctorProfile::factory()->create();
+    PracticeMember::factory()->for($practice, 'practiceDoctor')->for($user)->role($role)->create();
+
+    return $practice;
 }

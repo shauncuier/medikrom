@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Workspace } from '@/types/workspace';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -11,6 +12,9 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            workspace: Workspace | null;
+            workspaces: Workspace[];
+            permissions: string[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

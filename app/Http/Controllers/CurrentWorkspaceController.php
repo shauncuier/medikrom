@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Middleware\ResolveTenant;
+use Closure;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+
+class CurrentWorkspaceController extends Controller
+{
+    public function store(Request $request): RedirectResponse
+    {
+        $memberships = $request->user()->workspaces();
+
+        $validated = $request->validate([
+            'workspace' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($memberships) {
+                if (ResolveTenant::find($memberships, $value) === null) {
+                    $fail('validation.exists')->translate();
+                }
+            }],
+        ]);
+
+        $workspace = ResolveTenant::find($memberships, $validated['workspace'])->workspace;
+
+        Cookie::queue(Cookie::make(
+            ResolveTenant::COOKIE,
+            (string) $workspace,
+            minutes: 60 * 24 * 365,
+            httpOnly: true,
+            sameSite: 'lax',
+        ));
+
+        return redirect()->intended(route('dashboard'));
+    }
+}

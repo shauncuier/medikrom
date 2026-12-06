@@ -7,10 +7,14 @@ use App\Domain\Auth\PlatformRole;
 use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Organizations\Models\OrganizationMember;
+use App\Domain\Tenancy\Workspace;
+use App\Domain\Tenancy\WorkspaceMembership;
+use App\Domain\Tenancy\WorkspaceType;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -84,5 +89,37 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function hasPlatformRole(PlatformRole $role): bool
     {
         return $this->platformRoles()->where('role', $role->value)->exists();
+    }
+
+    /**
+     * Every workspace this user may act in, read fresh from the database.
+     *
+     * @return Collection<int, WorkspaceMembership>
+     */
+    public function workspaces(): Collection
+    {
+        $organizations = $this->organizationMemberships()
+            ->whereHas('organization', fn (Builder $query) => $query->where('is_active', true))
+            ->with('organization')
+            ->get()
+            ->map(fn (OrganizationMember $member) => new WorkspaceMembership(
+                new Workspace(WorkspaceType::Organization, $member->organization_id),
+                $member->organization->name,
+                $member->role,
+            ));
+
+        $practices = $this->practiceMemberships()
+            ->with('practiceDoctor')
+            ->get()
+            ->map(fn (PracticeMember $member) => new WorkspaceMembership(
+                new Workspace(WorkspaceType::Practice, $member->practice_doctor_id),
+                $member->practiceDoctor->display_name,
+                $member->role,
+            ));
+
+        return $organizations->toBase()
+            ->merge($practices)
+            ->sortBy(fn (WorkspaceMembership $membership) => $membership->name, SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 }
