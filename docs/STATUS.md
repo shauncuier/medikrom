@@ -1,6 +1,6 @@
 # DocFlow status
 
-## Phase 0+1: in progress
+## Phase 0+1: done (2026-12-07)
 
 Plan: `docs/superpowers/plans/2026-12-07-phase-0-1-foundation.md`
 
@@ -15,3 +15,14 @@ Plan: `docs/superpowers/plans/2026-12-07-phase-0-1-foundation.md`
 - Tenant column names are matched case-insensitively (SQLite resolves identifiers that way); non-canonical spellings such as `ORGANIZATION_ID` are refused.
 - Instance `deleteQuietly()` / `increment()` on another workspace's model is a silent no-op (confined to 0 rows), not an exception; the normal `delete()` / `save()` paths throw `TenantMismatch`.
 - Tenant models that need a custom Eloquent builder must extend `TenantBuilder` (enforced by `TenancyExhaustivenessTest`).
+- CI (`.github/workflows/tests.yml`) is ready but has not run on GitHub yet because there is no remote.
+- Go module skeletons are deferred: Go is not installed; they are needed in Phase 5/6.
+- Language chosen as a guest is lost on login: `users.locale` defaults to `en` and wins over the `df_locale` cookie.
+- Branding still says Laravel: `APP_NAME` and the logo icon need DocFlow branding.
+- The in-app browser pane cannot load the Vite dev server (127.0.0.1:5174); use the built assets or Playwright.
+- The e2e server sets `APP_ENV=e2e` so Laravel ignores `public/hot` and serves built assets; run `npm run build` before `npm run e2e`.
+
+## Verification
+
+- Visual check done 2026-12-07 with Playwright at 360 px: login EN/BN, workspace switcher, dark mode, no horizontal overflow.
+- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke) are green.

@@ -26,6 +26,7 @@ use Illuminate\Support\Collection;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use LogicException;
 
 /**
  * @property string $id
@@ -104,7 +105,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->get()
             ->map(fn (OrganizationMember $member) => new WorkspaceMembership(
                 new Workspace(WorkspaceType::Organization, $member->organization_id),
-                $member->organization->name,
+                ($member->organization ?? throw new LogicException('Organization member without organization.'))->name,
                 $member->role,
             ));
 
@@ -113,7 +114,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->get()
             ->map(fn (PracticeMember $member) => new WorkspaceMembership(
                 new Workspace(WorkspaceType::Practice, $member->practice_doctor_id),
-                $member->practiceDoctor->display_name,
+                ($member->practiceDoctor ?? throw new LogicException('Practice member without doctor profile.'))->display_name,
                 $member->role,
             ));
 

@@ -12,7 +12,7 @@ class WorkspaceController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('workspaces/index', [
-            'workspaces' => $request->user()->workspaces()
+            'workspaces' => ($request->user() ?? abort(401))->workspaces()
                 ->map(fn (WorkspaceMembership $membership) => $membership->toArray())
                 ->all(),
         ]);

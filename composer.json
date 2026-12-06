@@ -65,6 +65,8 @@
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
             "npm run types:check",
+            "bash scripts/check-raw-sql.sh",
+            "bash scripts/check-hardcoded-strings.sh",
             "@test"
         ],
         "types:check": [

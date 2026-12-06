@@ -12,7 +12,7 @@ class CurrentWorkspaceController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
-        $memberships = $request->user()->workspaces();
+        $memberships = ($request->user() ?? abort(401))->workspaces();
 
         $validated = $request->validate([
             'workspace' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($memberships) {
@@ -22,7 +22,8 @@ class CurrentWorkspaceController extends Controller
             }],
         ]);
 
-        $workspace = ResolveTenant::find($memberships, $validated['workspace'])->workspace;
+        $membership = ResolveTenant::find($memberships, $validated['workspace']) ?? abort(422);
+        $workspace = $membership->workspace;
 
         Cookie::queue(Cookie::make(
             ResolveTenant::COOKIE,

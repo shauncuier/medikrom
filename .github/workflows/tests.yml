@@ -36,3 +36,13 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # Uses its own sqlite file (see playwright.config.ts), never the app database.
+      - name: Run end-to-end smoke tests
+        run: npm run e2e

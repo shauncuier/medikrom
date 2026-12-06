@@ -11,4 +11,4 @@ parameters:
         - routes/
         - tests/Fixtures/
 
-    level: 7
+    level: 8
