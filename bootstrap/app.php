@@ -5,6 +5,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\ResolveTenant;
+use App\Http\Middleware\SetLocale;
 use App\Support\Http\ApiException;
 use App\Support\Http\ErrorCode;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -34,9 +35,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             HandleAppearance::class,
+            SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->api(append: [SetLocale::class]);
 
         $middleware->alias([
             'tenant' => ResolveTenant::class,
