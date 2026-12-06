@@ -27,11 +27,14 @@ Renamed to Medikrom (মেডিক্রম): config, mail and logging fallbac
 - Demo accounts (`*@example.com`, password `password`, `users.is_demo`) are seeded only in local, testing and e2e, or with `SEED_DEMO=true`.
 - Bangla copy on the welcome page needs native review: the headline "সুশৃঙ্খলভাবে" feels stiff (consider গোছানো/গুছিয়ে), the subhead should say "সহকারীদের" (plural), "ধীর ইন্টারনেট" should become "ধীরগতির ইন্টারনেট", and the bn ghost-button label "স্বচ্ছ" is a stretch.
 - Base Input/Select/Toggle/Checkbox are below 44 px by default; call sites add `min-h-11` (decide a default in Phase 4A).
-- Input borders are about 1.3:1 against the background (design debt; `check-contrast` reports it but does not fail).
 - Dark-mode axe excludes `.bg-primary` and `[data-slot="badge"]` from color-contrast because axe misreads oklch there; those pairs are covered by `scripts/check-contrast.mjs`.
 - The raw-SQL check does not catch a connection held in a variable (`$c = DB::connection(); $c->table()`); review on sight.
 - The `e2e` APP_ENV must never be used for deployments (it enables the dev component sheet and demo seeding).
 - The running dev server must be restarted after `APP_NAME` changes (SSR title caches `VITE_APP_NAME`).
+- Tests run with SSR off (`INERTIA_SSR_ENABLED=false` in `phpunit.xml`); the app default stays on.
+- `/dev/components` strings live in `lang/{en,bn}/dev.php` and reach only that page (`strings` prop), never the shared `translations`.
+- `<html lang>` follows in-app language switches via Inertia `success`/`navigate` events (`resources/js/app.tsx`); the blade view sets it only on full page loads.
+- Text inputs are 16 px at every width (unlayered rule in `app.css` plus `text-base` on Input/Select) so iOS never zooms; the type scale still uses `text-sm` elsewhere.
 
 ## Verification
 
