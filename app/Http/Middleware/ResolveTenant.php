@@ -6,11 +6,14 @@ use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceMembership;
 use App\Models\User;
+use App\Support\Http\ApiException;
+use App\Support\Http\ErrorCode;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Chooses the workspace for this request from the X-Tenant header, the ?tenant= query
@@ -30,7 +33,9 @@ class ResolveTenant
         $this->context->clear();
 
         $user = $request->user();
-        abort_unless($user instanceof User, 404);
+        if (! $user instanceof User) {
+            $this->notFound($request);
+        }
 
         $optional = $mode === 'optional';
         $memberships = $user->workspaces();
@@ -50,11 +55,18 @@ class ResolveTenant
             return $next($request);
         }
 
-        abort_if($request->is('api/*') || $request->expectsJson(), 404);
+        if ($request->is('api/*') || $request->expectsJson()) {
+            $this->notFound($request);
+        }
 
         return $memberships->isEmpty()
             ? redirect()->route('dashboard')
             : redirect()->guest(route('workspaces.index'));
+    }
+
+    private function notFound(Request $request): never
+    {
+        throw $request->is('api/*') ? new ApiException(ErrorCode::NotFound, 404) : new NotFoundHttpException;
     }
 
     /** @param Collection<int, WorkspaceMembership> $memberships */
@@ -73,7 +85,7 @@ class ResolveTenant
             return null;
         }
 
-        return self::find($memberships, $value) ?? abort(404);
+        return self::find($memberships, $value) ?? $this->notFound($request);
     }
 
     /** @param Collection<int, WorkspaceMembership> $memberships */

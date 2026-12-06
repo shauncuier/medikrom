@@ -57,7 +57,7 @@ it('returns 404 on the api when no workspace can be chosen', function (int $memb
         joinOrganization($user);
     }
 
-    $this->actingAs($user)->getJson('/api/_probe')->assertNotFound();
+    $this->actingAs($user)->getJson('/api/_probe')->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
 })->with([0, 2]);
 
 test('malformed tenant header returns 404', function (string $header) {
@@ -65,7 +65,7 @@ test('malformed tenant header returns 404', function (string $header) {
     joinOrganization($user);
 
     $this->actingAs($user)->withHeader('X-Tenant', $header)->get('/_probe')->assertNotFound();
-    $this->actingAs($user)->withHeader('X-Tenant', $header)->getJson('/api/_probe')->assertNotFound();
+    $this->actingAs($user)->withHeader('X-Tenant', $header)->getJson('/api/_probe')->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
 })->with(['org:not-a-uuid', 'practice:', 'foo', '']);
 
 test('a workspace the user is not in returns 404 via header', function () {
@@ -74,7 +74,7 @@ test('a workspace the user is not in returns 404 via header', function () {
     $foreign = Organization::factory()->create();
 
     $this->actingAs($user)->withHeader('X-Tenant', "org:{$foreign->id}")->get('/_probe')->assertNotFound();
-    $this->actingAs($user)->withHeader('X-Tenant', "org:{$foreign->id}")->getJson('/api/_probe')->assertNotFound();
+    $this->actingAs($user)->withHeader('X-Tenant', "org:{$foreign->id}")->getJson('/api/_probe')->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
 });
 
 test('the header selects among several workspaces and wins over the cookie', function () {
@@ -186,5 +186,5 @@ test('a super admin without membership gets 404', function () {
     $organization = Organization::factory()->create();
 
     $this->actingAs($admin)->withHeader('X-Tenant', "org:{$organization->id}")->get('/_probe')->assertNotFound();
-    $this->actingAs($admin)->withHeader('X-Tenant', "org:{$organization->id}")->getJson('/api/_probe')->assertNotFound();
+    $this->actingAs($admin)->withHeader('X-Tenant', "org:{$organization->id}")->getJson('/api/_probe')->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
 });

@@ -20,7 +20,7 @@ test('perm middleware gives 403 to a receptionist on prescription:write', functi
 
     $this->actingAs($user)->get('/_probe/patients')->assertOk();
     $this->actingAs($user)->get('/_probe/prescriptions')->assertForbidden();
-    $this->actingAs($user)->getJson('/api/_probe/prescriptions')->assertForbidden();
+    $this->actingAs($user)->getJson('/api/_probe/prescriptions')->assertForbidden()->assertJsonPath('error.code', 'FORBIDDEN');
 });
 
 test('perm middleware gives 200 to a practice owner', function () {
