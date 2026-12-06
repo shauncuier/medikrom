@@ -64,7 +64,9 @@ it('hashes the same ip the same way and never stores or logs the raw ip', functi
 });
 
 it('records null actor, tenant columns, ip hash and request id for a guest with no request', function () {
-    app()->forgetInstance('request');
+    $request = Request::create('/');
+    $request->server->remove('REMOTE_ADDR');
+    app()->instance('request', $request);
     $log = Audit::record(AuditAction::TenancySystem)->fresh();
 
     expect($log->actor_user_id)->toBeNull()
