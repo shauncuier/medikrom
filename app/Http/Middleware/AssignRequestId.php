@@ -15,7 +15,7 @@ class AssignRequestId
     public function handle(Request $request, Closure $next): Response
     {
         $incoming = $request->headers->get(self::HEADER);
-        $id = is_string($incoming) && preg_match('/^[A-Za-z0-9-]{8,64}$/', $incoming) === 1
+        $id = is_string($incoming) && preg_match('/^[A-Za-z0-9-]{8,64}$/D', $incoming) === 1
             ? $incoming
             : (string) Str::uuid7();
 

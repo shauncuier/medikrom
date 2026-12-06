@@ -21,6 +21,14 @@ beforeEach(function () {
         Route::get('abort-404', fn () => abort(404));
         Route::get('api-exception', fn () => throw new ApiException(ErrorCode::PlanLimit, 402, 'Limit reached.', ['limit' => 5]));
         Route::get('api-exception-bare', fn () => throw new ApiException(ErrorCode::SlotTaken, 409));
+        Route::get('abort-429', fn () => abort(429, '', ['Retry-After' => '30']));
+        Route::get('abort-419', fn () => abort(419));
+        Route::get('abort-409', fn () => abort(409, 'Conflict here.'));
+        Route::get('abort-402', fn () => abort(402));
+        Route::get('abort-422', fn () => abort(422));
+        Route::get('abort-503', fn () => abort(503, '', ['Retry-After' => '60']));
+        Route::get('abort-501', fn () => abort(501));
+        Route::post('post-only', fn () => 'ok');
         Route::get('boom', fn () => throw new RuntimeException('secret internals'));
         Route::get('auth-only', fn () => 'ok')->middleware('auth:web');
     });
@@ -83,7 +91,8 @@ test('every spec error code exists', function () {
         'VALIDATION_FAILED', 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND', 'PLAN_LIMIT', 'SLOT_TAKEN',
         'ALREADY_BOOKED', 'SESSION_FULL', 'BOOKING_CLOSED', 'NOT_EDITABLE', 'INCOMPLETE_PRESCRIPTION',
         'DUPLICATE_REFERENCE', 'PAYMENT_AWAITING_REVIEW', 'METHOD_UNAVAILABLE', 'GATEWAY_UNAVAILABLE',
-        'NOT_PENDING', 'SERVER_ERROR',
+        'NOT_PENDING', 'SERVER_ERROR', 'RATE_LIMITED', 'METHOD_NOT_ALLOWED', 'SESSION_EXPIRED',
+        'SERVICE_UNAVAILABLE', 'HTTP_ERROR',
     ]);
 });
 
@@ -102,4 +111,27 @@ test('tenant and permission middleware use the envelope on api routes', function
     $owner = User::factory()->create();
     joinPractice($owner, PracticeRole::Owner);
     $this->actingAs($owner)->getJson('/api/v1/_test/tenant')->assertOk();
+});
+
+test('other http errors keep their status, headers and get a specific code', function (string $path, int $status, string $code, ?string $header) {
+    $response = $this->getJson("/api/v1/_test/{$path}")->assertStatus($status)->assertJsonPath('error.code', $code);
+
+    if ($header !== null) {
+        $response->assertHeader($header[0] === 'R' ? 'Retry-After' : 'Allow');
+    }
+})->with([
+    '429' => ['abort-429', 429, 'RATE_LIMITED', 'R'],
+    '419' => ['abort-419', 419, 'SESSION_EXPIRED', null],
+    '409' => ['abort-409', 409, 'HTTP_ERROR', null],
+    '402' => ['abort-402', 402, 'PLAN_LIMIT', null],
+    '422' => ['abort-422', 422, 'VALIDATION_FAILED', null],
+    '503' => ['abort-503', 503, 'SERVICE_UNAVAILABLE', 'R'],
+    '501' => ['abort-501', 501, 'SERVER_ERROR', null],
+]);
+
+test('405 carries the Allow header in the envelope', function () {
+    $this->getJson('/api/v1/_test/post-only')
+        ->assertStatus(405)
+        ->assertJsonPath('error.code', 'METHOD_NOT_ALLOWED')
+        ->assertHeader('Allow');
 });

@@ -57,13 +57,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            $envelope = fn (ErrorCode $code, int $status, ?string $message = null, array $details = []) => response()->json(
+            $envelope = fn (ErrorCode $code, int $status, ?string $message = null, array $details = [], array $headers = []) => response()->json(
                 ['error' => array_filter([
                     'code' => $code->value,
                     'message' => $message ?? $code->defaultMessage(),
                     'details' => $details,
                 ], fn ($value) => $value !== [])],
                 $status,
+                $headers,
             );
 
             return match (true) {
@@ -72,11 +73,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof AuthenticationException => $envelope(ErrorCode::Unauthenticated, 401),
                 $e instanceof AuthorizationException => $envelope(ErrorCode::Forbidden, 403),
                 $e instanceof ModelNotFoundException => $envelope(ErrorCode::NotFound, 404),
-                $e instanceof HttpExceptionInterface && $e->getStatusCode() === 401 => $envelope(ErrorCode::Unauthenticated, 401),
-                $e instanceof HttpExceptionInterface && $e->getStatusCode() === 403 => $envelope(ErrorCode::Forbidden, 403),
-                $e instanceof HttpExceptionInterface && $e->getStatusCode() === 404 => $envelope(ErrorCode::NotFound, 404),
-                // Other client errors (405, 419, 429, …) keep Laravel's default JSON rendering.
-                $e instanceof HttpExceptionInterface && $e->getStatusCode() < 500 => null,
+                $e instanceof HttpExceptionInterface => $envelope(
+                    $code = ErrorCode::forStatus($e->getStatusCode()),
+                    $e->getStatusCode(),
+                    $code === ErrorCode::HttpError && $e->getMessage() !== '' ? $e->getMessage() : null,
+                    headers: $e->getHeaders(),
+                ),
                 default => $envelope(
                     ErrorCode::ServerError,
                     500,

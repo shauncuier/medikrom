@@ -22,6 +22,29 @@ enum ErrorCode: string
     case GatewayUnavailable = 'GATEWAY_UNAVAILABLE';
     case NotPending = 'NOT_PENDING';
     case ServerError = 'SERVER_ERROR';
+    case RateLimited = 'RATE_LIMITED';
+    case MethodNotAllowed = 'METHOD_NOT_ALLOWED';
+    case SessionExpired = 'SESSION_EXPIRED';
+    case ServiceUnavailable = 'SERVICE_UNAVAILABLE';
+    case HttpError = 'HTTP_ERROR';
+
+    /** The code for an HTTP status raised via abort() or a framework HttpException. */
+    public static function forStatus(int $status): self
+    {
+        return match (true) {
+            $status === 401 => self::Unauthenticated,
+            $status === 402 => self::PlanLimit,
+            $status === 403 => self::Forbidden,
+            $status === 404 => self::NotFound,
+            $status === 405 => self::MethodNotAllowed,
+            $status === 419 => self::SessionExpired,
+            $status === 422 => self::ValidationFailed,
+            $status === 429 => self::RateLimited,
+            $status === 503 => self::ServiceUnavailable,
+            $status >= 500 => self::ServerError,
+            default => self::HttpError,
+        };
+    }
 
     public function defaultMessage(): string
     {
@@ -43,6 +66,11 @@ enum ErrorCode: string
             self::GatewayUnavailable => __('The payment gateway is unavailable.'),
             self::NotPending => __('This record is not pending.'),
             self::ServerError => __('Server error.'),
+            self::RateLimited => __('Too many requests.'),
+            self::MethodNotAllowed => __('Method not allowed.'),
+            self::SessionExpired => __('Session expired.'),
+            self::ServiceUnavailable => __('Service unavailable.'),
+            self::HttpError => __('Request failed.'),
         };
     }
 }

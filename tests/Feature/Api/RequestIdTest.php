@@ -11,7 +11,7 @@ test('an invalid request id is replaced with a generated one', function (string 
     $id = $this->withHeader('X-Request-Id', $bad)->getJson('/api/v1/ping')->headers->get('X-Request-Id');
 
     expect($id)->not->toBe($bad)->toMatch('/^[A-Za-z0-9-]{8,64}$/');
-})->with(['bad id!', 'short', str_repeat('a', 65)]);
+})->with(['bad id!', "abcdefgh\n", 'short', str_repeat('a', 65)]);
 
 test('a request id is generated when none is sent, on web and api', function () {
     foreach (['/api/v1/ping', '/'] as $path) {
