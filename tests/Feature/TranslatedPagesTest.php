@@ -3,6 +3,7 @@
 use App\Models\User;
 
 dataset('translated pages', [
+    'welcome' => ['/', 'welcome.headline', false],
     'login' => ['/login', 'auth.login.title', false],
     'register' => ['/register', 'auth.register.title', false],
     'forgot password' => ['/forgot-password', 'auth.forgot_password.title', false],

@@ -206,6 +206,26 @@ return [
         'tagline' => 'Clinic management in English and বাংলা',
         'log_in' => 'Log in',
         'register' => 'Register',
+        'headline' => 'Your chamber, in order.',
+        'subhead' => 'Serials, queue and prescriptions for Bangladeshi doctors and their assistants — in English and বাংলা.',
+        'cta_doctor' => 'Start free',
+        'cta_login' => 'Log in',
+        'benefits' => [
+            'serials' => [
+                'title' => 'Serials without the crowd',
+                'body' => 'Add walk-ins in seconds. Patients get their serial by SMS.',
+            ],
+            'prescriptions' => [
+                'title' => 'Clear prescriptions',
+                'body' => 'Printed with your BMDC number and a QR code anyone can check.',
+            ],
+            'phone' => [
+                'title' => 'Works on a phone',
+                'body' => 'Built for slow internet and busy evenings.',
+            ],
+        ],
+        'trust' => 'Your patients\' data is never shared with drug companies.',
+        'footer' => '© :year :name',
     ],
 
     'workspaces' => [

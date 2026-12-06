@@ -116,3 +116,58 @@ test.describe('360 px viewport', () => {
         expect(await width()).toBeLessThanOrEqual(360);
     });
 });
+
+test.describe('welcome page', () => {
+    const copy = {
+        en: { headline: 'Your chamber, in order.', cta: 'Start free' },
+        bn: { headline: 'আপনার চেম্বার, সুশৃঙ্খলভাবে।', cta: 'বিনামূল্যে শুরু করুন' },
+    };
+
+    async function openWelcome(page: Page, locale: 'en' | 'bn') {
+        await page.goto('/');
+        if (locale === 'bn') {
+            await page.getByRole('button', { name: 'বাংলা' }).click();
+        }
+        await expect(
+            page.getByRole('heading', {
+                level: 1,
+                name: copy[locale].headline,
+            }),
+        ).toBeVisible();
+    }
+
+    for (const locale of ['en', 'bn'] as const) {
+        test(`welcome renders in ${locale} without serious axe violations`, async ({
+            page,
+        }) => {
+            await openWelcome(page, locale);
+            const { violations } = await new AxeBuilder({ page }).analyze();
+            expect(
+                violations.filter((v) =>
+                    ['serious', 'critical'].includes(v.impact ?? ''),
+                ),
+            ).toEqual([]);
+        });
+    }
+
+    test('start free goes to register', async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('link', { name: copy.en.cta }).click();
+        await expect(page).toHaveURL(/\/register$/);
+    });
+
+    test.describe('360 px', () => {
+        test.use({ viewport: { width: 360, height: 740 } });
+
+        for (const locale of ['en', 'bn'] as const) {
+            test(`does not overflow in ${locale}`, async ({ page }) => {
+                await openWelcome(page, locale);
+                expect(
+                    await page.evaluate(
+                        () => document.documentElement.scrollWidth,
+                    ),
+                ).toBeLessThanOrEqual(360);
+            });
+        }
+    });
+});
