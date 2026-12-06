@@ -1,6 +1,6 @@
 # Spec: audit-log — V1
 
-Status: **proposed** — awaiting owner review. Module id: `audit-log` ([capability map](capability-map.md)). Date: 2026-12-07.
+Status: **approved** by owner 2026-12-07. Module id: `audit-log` ([capability map](capability-map.md)). Date: 2026-12-07.
 Source rules: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §2 rule 7, §8.2, §9.3 (`audit_logs`), §18.3, §23.
 
 ## Assumptions I'm making
@@ -116,7 +116,7 @@ Pest feature tests on in-memory SQLite:
 - Separate DB user without UPDATE/DELETE rights → production setup (spec §23, Phase 10).
 - Auditing each read of shared history / break-glass → those modules call `Audit::record()` when built.
 
-## Open Questions
+## Decisions on open questions (owner approved the spec without choosing; Claude's recommendations apply)
 
-1. Should **failed** sensitive actions (e.g. a refused cross-workspace attempt that returned 404) also be audited, or only successful ones? My recommendation: audit refusals for security events only (`security.*`), not every 404.
-2. Is a keyed IP hash enough, or do you want **no IP at all** in audit rows? (Hash lets admins spot "same address"; no IP is simpler for privacy.)
+1. Failed actions: audit **security refusals only** — a signed-in user asking for a workspace they don't belong to via `X-Tenant` or `?tenant=` → `security.cross_tenant_denied`. Ordinary 404s and stale cookies are not audited.
+2. IP: keep a **keyed hash** (HMAC-SHA256 with the app key), never the raw address.
