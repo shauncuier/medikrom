@@ -18,7 +18,9 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
-            $table->string('locale', 2)->default('en');
+            // Null until the user picks a language; see SetLocale.
+            $table->string('locale', 2)->nullable();
+            $table->boolean('is_demo')->default(false);
             $table->timestamps();
         });
 

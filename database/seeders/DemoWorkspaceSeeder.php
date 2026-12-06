@@ -50,11 +50,18 @@ class DemoWorkspaceSeeder extends Seeder
 
     private function user(string $name, string $email): User
     {
-        return User::firstOrCreate(['email' => $email], [
-            'name' => $name,
-            'password' => 'password',
-            'email_verified_at' => now(),
-        ]);
+        $user = User::firstOrNew(['email' => $email]);
+
+        if (! $user->exists) {
+            $user->forceFill([
+                'name' => $name,
+                'password' => 'password',
+                'email_verified_at' => now(),
+                'is_demo' => true,
+            ])->save();
+        }
+
+        return $user;
     }
 
     private function joinClinic(Organization $clinic, User $user, OrganizationRole $role): void

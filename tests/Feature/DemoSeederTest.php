@@ -46,3 +46,29 @@ it('gives the demo users verified emails, the shared password and platform roles
         ->and($patient->hasPlatformRole(PlatformRole::Patient))->toBeTrue()
         ->and(User::where('email', 'test@example.com')->exists())->toBeFalse();
 });
+
+it('flags every demo user as demo data', function () {
+    $this->seed(DatabaseSeeder::class);
+    $other = User::factory()->create();
+
+    expect(User::where('is_demo', true)->count())->toBe(6)
+        ->and($other->fresh()->is_demo)->toBeFalse();
+});
+
+it('does not seed demo accounts in production', function (string $environment) {
+    app()->detectEnvironment(fn () => $environment);
+
+    $this->artisan('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true])->assertSuccessful();
+
+    expect(User::count())->toBe(0)
+        ->and(Organization::count())->toBe(0);
+})->with(['production', 'staging']);
+
+it('seeds demo accounts outside local only when SEED_DEMO is set', function () {
+    app()->detectEnvironment(fn () => 'production');
+    config(['app.seed_demo' => true]);
+
+    $this->artisan('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true])->assertSuccessful();
+
+    expect(User::where('is_demo', true)->count())->toBe(6);
+});

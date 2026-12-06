@@ -4,7 +4,8 @@ export type User = {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
-    locale: 'en' | 'bn';
+    locale: 'en' | 'bn' | null;
+    is_demo: boolean;
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;

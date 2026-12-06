@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(DemoWorkspaceSeeder::class);
+        if (app()->environment(['local', 'testing', 'e2e']) || config('app.seed_demo') === true) {
+            $this->call(DemoWorkspaceSeeder::class);
+        }
     }
 }

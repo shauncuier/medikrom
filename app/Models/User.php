@@ -34,7 +34,8 @@ use LogicException;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
- * @property string $locale
+ * @property string|null $locale
+ * @property bool $is_demo
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -60,6 +61,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'is_demo' => 'boolean',
         ];
     }
 

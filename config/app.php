@@ -43,6 +43,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo Data
+    |--------------------------------------------------------------------------
+    |
+    | The demo workspaces (shared, known password) are seeded only in local,
+    | testing and e2e, or anywhere SEED_DEMO=true is set on purpose.
+    |
+    */
+
+    'seed_demo' => (bool) env('SEED_DEMO', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

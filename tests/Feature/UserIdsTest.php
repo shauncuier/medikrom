@@ -8,5 +8,6 @@ it('gives users a uuid v7 id', function () {
 
     expect($user->id)->toBeString()
         ->and(Str::isUuid($user->id, 7))->toBeTrue()
-        ->and($user->fresh()->locale)->toBe('en');
+        ->and($user->fresh()->locale)->toBeNull()
+        ->and($user->fresh()->is_demo)->toBeFalse();
 });
