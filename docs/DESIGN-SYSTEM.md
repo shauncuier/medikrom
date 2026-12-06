@@ -1,5 +1,7 @@
 # DocFlow design system
 
+> Renamed to **Medikrom (মেডিক্রম)** on 2026-12-07; older text may say DocFlow.
+
 Date: 2026-12-07. Stack: Tailwind 4 tokens in `resources/css/app.css`, shadcn/Radix components in `resources/js/components/ui`, app components in `resources/js/components`. Strategy: [`UX-STRATEGY.md`](UX-STRATEGY.md). Flows: [`USER-FLOWS.md`](USER-FLOWS.md).
 
 Direction in three words: **calm, quick, trustworthy.** One teal accent on warm-tinted neutrals; the serial number is the hero; no gradients, glows, glossy blobs or emoji UI.

@@ -1,5 +1,7 @@
 # DocFlow UX strategy
 
+> Renamed to **Medikrom (মেডিক্রম)** on 2026-12-07; older text may say DocFlow.
+
 Date: 2026-12-07. Companion docs: [`USER-FLOWS.md`](USER-FLOWS.md), [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md). Evidence: [`reports/Bangladesh clinic SaaS market.md`](reports/Bangladesh%20clinic%20SaaS%20market.md), [`PROJECT-ANALYSIS.md`](PROJECT-ANALYSIS.md).
 
 ---

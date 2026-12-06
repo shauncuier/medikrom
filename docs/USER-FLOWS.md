@@ -1,5 +1,7 @@
 # DocFlow user flows
 
+> Renamed to **Medikrom (মেডিক্রম)** on 2026-12-07; older text may say DocFlow.
+
 Date: 2026-12-07. Principles and personas: [`UX-STRATEGY.md`](UX-STRATEGY.md). Components: [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md). Phase references point to [`ROADMAP.md`](ROADMAP.md).
 
 Each flow lists the steps, the screen states, the edge cases, and the rule from the spec that it must respect. The target time is the budget for a practised user.

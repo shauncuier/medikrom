@@ -1,5 +1,7 @@
 # DocFlow project analysis
 
+> Renamed to **Medikrom (মেডিক্রম)** on 2026-12-07; older text may say DocFlow.
+
 Date: 2026-12-07. Inputs: [`BUILD-SPEC.md`](BUILD-SPEC.md), the Phase 0+1 code and reviews, and the market report [`reports/Bangladesh clinic SaaS market.md`](reports/Bangladesh%20clinic%20SaaS%20market.md).
 
 This document says where DocFlow stands, what the market research changes in the spec, and which decisions the owner must make next. The phase plan lives in [`ROADMAP.md`](ROADMAP.md).

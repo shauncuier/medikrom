@@ -1,5 +1,7 @@
 # DocFlow roadmap
 
+> Renamed to **Medikrom (মেডিক্রম)** on 2026-12-07; older text may say DocFlow.
+
 Date: 2026-12-07. Based on [`BUILD-SPEC.md`](BUILD-SPEC.md) §21 and re-ordered by [`PROJECT-ANALYSIS.md`](PROJECT-ANALYSIS.md) for a bootstrapped, revenue-first launch in Bangladesh.
 
 **How we work:** one phase at a time. Each phase gets a design doc, a reviewed plan, task-by-task implementation with an independent review per task, a whole-branch review, then `STATUS.md` / `CHECKLIST.md` updates. A phase is done only when its "done when" line is proven by tests or a recorded manual check (spec rule 11).

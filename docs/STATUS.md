@@ -1,8 +1,12 @@
-# DocFlow status
+# Medikrom status
 
 ## Phase 0+1: done (2026-12-07)
 
 Plan: `docs/superpowers/plans/2026-12-07-phase-0-1-foundation.md`
+
+## Phase 1.5 (brand): done (2026-12-07)
+
+Renamed to Medikrom (মেডিক্রম): config, mail and logging fallbacks, `.env.example`, page title. Pulse logo, wordmark, favicon and apple-touch-icon (`scripts/build-icons.mjs`). Design tokens (tinted neutrals, info, destructive-text and warning-text, Bangla type scale) and `scripts/check-contrast.mjs` in `ci:check`. Welcome page in English and Bangla, `QueueStatusBadge`, `EmptyState`, and a local `/dev/components` sheet.
 
 ## Known gaps
 
@@ -18,10 +22,16 @@ Plan: `docs/superpowers/plans/2026-12-07-phase-0-1-foundation.md`
 - CI (`.github/workflows/tests.yml`) is ready but has not run on GitHub yet because there is no remote.
 - Go module skeletons are deferred: Go is not installed; they are needed in Phase 5/6.
 - The Inertia client sends the workspace a tab is showing as `X-Tenant` on every request (`resources/js/lib/tenant-header.ts`), so switching in another tab cannot redirect this tab's writes; the switch, locale and logout requests are sent without it. A tab whose workspace membership was revoked gets 404 until it reloads.
-- Branding still says Laravel: `APP_NAME` and the logo icon need DocFlow branding.
 - The in-app browser pane cannot load the Vite dev server (127.0.0.1:5174); use the built assets or Playwright.
 - The e2e server sets `APP_ENV=e2e` so Laravel ignores `public/hot` and serves built assets; run `npm run build` before `npm run e2e`. The server runs `php artisan e2e:reset`, which refuses to wipe anything but `database/e2e.sqlite` (dedicated `e2e` connection, no `DB_URL`).
 - Demo accounts (`*@example.com`, password `password`, `users.is_demo`) are seeded only in local, testing and e2e, or with `SEED_DEMO=true`.
+- Bangla copy on the welcome page needs native review: the headline "সুশৃঙ্খলভাবে" feels stiff (consider গোছানো/গুছিয়ে), the subhead should say "সহকারীদের" (plural), "ধীর ইন্টারনেট" should become "ধীরগতির ইন্টারনেট", and the bn ghost-button label "স্বচ্ছ" is a stretch.
+- Base Input/Select/Toggle/Checkbox are below 44 px by default; call sites add `min-h-11` (decide a default in Phase 4A).
+- Input borders are about 1.3:1 against the background (design debt; `check-contrast` reports it but does not fail).
+- Dark-mode axe excludes `.bg-primary` and `[data-slot="badge"]` from color-contrast because axe misreads oklch there; those pairs are covered by `scripts/check-contrast.mjs`.
+- The raw-SQL check does not catch a connection held in a variable (`$c = DB::connection(); $c->table()`); review on sight.
+- The `e2e` APP_ENV must never be used for deployments (it enables the dev component sheet and demo seeding).
+- The running dev server must be restarted after `APP_NAME` changes (SSR title caches `VITE_APP_NAME`).
 
 ## Verification
 

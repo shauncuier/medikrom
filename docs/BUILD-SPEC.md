@@ -1,5 +1,7 @@
 # DocFlow: complete build instructions (Laravel + Go + MySQL)
 
+> Renamed to **Medikrom (মেডিক্রম)** on 2026-12-07; older text may say DocFlow.
+
 This document tells a developer, a team or an AI coding agent how to build **DocFlow** from scratch on **Laravel, Go and MySQL**. It describes the same product as the current repository (NestJS, Next.js, Prisma), with every rule that product already follows. Where the new stack needs a different technique, it says so.
 
 Read it top to bottom once. Then build phase by phase (§21), and treat every **must** as a requirement with a test.
