@@ -1,5 +1,10 @@
 <?php
 
+use App\Domain\Doctors\PracticeRole;
+use App\Domain\Organizations\OrganizationRole;
+use App\Domain\Tenancy\TenantContext;
+use App\Domain\Tenancy\Workspace;
+use App\Domain\Tenancy\WorkspaceType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +52,12 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function enterWorkspace(Workspace $workspace): TenantContext
+{
+    $context = app(TenantContext::class);
+    $context->set($workspace, $workspace->type === WorkspaceType::Practice ? PracticeRole::Owner : OrganizationRole::Owner);
+
+    return $context;
 }

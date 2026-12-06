@@ -3,6 +3,7 @@
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Organizations\Models\OrganizationMember;
 use App\Domain\Tenancy\BelongsToTenant;
+use App\Domain\Tenancy\TenantBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -38,11 +39,16 @@ final class TenancyExhaustivenessTest
     /** @param  class-string<Model>  $class */
     public static function violates(string $class): bool
     {
-        $columns = Schema::getColumnListing((new $class)->getTable());
+        $model = new $class;
 
-        return array_intersect(self::TENANT_COLUMNS, $columns) !== []
-            && ! in_array(BelongsToTenant::class, class_uses_recursive($class), true)
-            && ! array_key_exists($class, self::NOT_TENANT_SCOPED);
+        if (array_key_exists($class, self::NOT_TENANT_SCOPED)
+            || array_intersect(self::TENANT_COLUMNS, Schema::getColumnListing($model->getTable())) === []) {
+            return false;
+        }
+
+        // A custom builder that does not extend TenantBuilder would reopen the write paths it guards.
+        return ! in_array(BelongsToTenant::class, class_uses_recursive($class), true)
+            || ! $model->newModelQuery() instanceof TenantBuilder;
     }
 }
 

@@ -6,13 +6,18 @@ use RuntimeException;
 
 final class TenantMismatch extends RuntimeException
 {
-    public static function onCreate(string $model, Workspace $workspace): self
+    public static function foreignRow(string $model, Workspace $workspace): self
     {
-        return new self("Refusing to create [{$model}] for a workspace other than [{$workspace}].");
+        return new self("Refusing to write a [{$model}] row that does not belong to workspace [{$workspace}].");
     }
 
-    public static function onUpdate(string $model): self
+    public static function immutable(string $model): self
     {
         return new self("The tenant columns of [{$model}] cannot be changed.");
+    }
+
+    public static function unconfinedWrite(string $model, string $method): self
+    {
+        return new self("[{$model}]::{$method}() cannot be confined to the current workspace; run it inside Tenancy::system().");
     }
 }

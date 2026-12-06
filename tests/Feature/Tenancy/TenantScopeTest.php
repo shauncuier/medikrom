@@ -1,6 +1,5 @@
 <?php
 
-use App\Domain\Doctors\PracticeRole;
 use App\Domain\Organizations\OrganizationRole;
 use App\Domain\Tenancy\MissingTenantContext;
 use App\Domain\Tenancy\Permission;
@@ -28,16 +27,8 @@ beforeEach(function () {
     });
 });
 
-function enter(Workspace $workspace): TenantContext
-{
-    $context = app(TenantContext::class);
-    $context->set($workspace, $workspace->type === WorkspaceType::Practice ? PracticeRole::Owner : OrganizationRole::Owner);
-
-    return $context;
-}
-
 it('only reads rows of the current workspace', function () {
-    enter($this->a);
+    enterWorkspace($this->a);
 
     expect(TenantProbe::pluck('name')->sort()->values()->all())->toBe(['a1', 'a2'])
         ->and(TenantProbe::count())->toBe(2)
@@ -45,14 +36,14 @@ it('only reads rows of the current workspace', function () {
         ->and(TenantProbe::where('name', 'a1')->exists())->toBeTrue()
         ->and((int) TenantProbe::sum('amount'))->toBe(15);
 
-    enter($this->practice);
+    enterWorkspace($this->practice);
 
     expect(TenantProbe::pluck('name')->all())->toBe(['p1'])
         ->and((int) TenantProbe::sum('amount'))->toBe(1000);
 });
 
 it("cannot update or delete another workspace's rows", function () {
-    enter($this->a);
+    enterWorkspace($this->a);
 
     expect(TenantProbe::query()->where('name', 'b1')->update(['amount' => 0]))->toBe(0)
         ->and(TenantProbe::query()->where('name', 'b1')->delete())->toBe(0)
@@ -66,7 +57,7 @@ it("cannot update or delete another workspace's rows", function () {
 });
 
 it('fills the tenant column on create', function () {
-    enter($this->a);
+    enterWorkspace($this->a);
 
     $probe = TenantProbe::create(['name' => 'new']);
 
@@ -74,13 +65,13 @@ it('fills the tenant column on create', function () {
         ->and($probe->practice_doctor_id)->toBeNull()
         ->and(TenantProbe::count())->toBe(3);
 
-    enter($this->practice);
+    enterWorkspace($this->practice);
 
     expect(TenantProbe::create(['name' => 'new'])->practice_doctor_id)->toBe($this->practice->id);
 });
 
 it('rejects creating a row for another workspace', function () {
-    enter($this->a);
+    enterWorkspace($this->a);
 
     expect(fn () => TenantProbe::create(['organization_id' => $this->b->id, 'name' => 'x']))
         ->toThrow(TenantMismatch::class);
@@ -90,7 +81,7 @@ it('rejects creating a row for another workspace', function () {
 });
 
 it('rejects changing tenant columns on update', function () {
-    enter($this->a);
+    enterWorkspace($this->a);
     $probe = TenantProbe::where('name', 'a1')->sole();
 
     expect(fn () => $probe->update(['organization_id' => $this->b->id]))->toThrow(TenantMismatch::class);
@@ -171,7 +162,7 @@ it('exposes the role and its permissions', function () {
 });
 
 it('is scoped so it resets between requests and jobs', function () {
-    enter($this->a);
+    enterWorkspace($this->a);
 
     app()->forgetScopedInstances();
 

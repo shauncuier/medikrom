@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('name');
             $table->integer('amount')->default(0);
             $table->timestamps();
+
+            $table->unique(['organization_id', 'name']);
         });
 
         Guards::exactlyOneTenant('tenant_probes');

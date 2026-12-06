@@ -9,4 +9,7 @@ Plan: `docs/superpowers/plans/2026-12-07-phase-0-1-foundation.md`
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.
 - `Tenancy::system()` is audited only via an info log (`tenancy.system`); the audit table arrives in Phase 8.
-- Tenant scope escape hatches to watch in review: `withoutGlobalScopes()`, query-builder `insert`/`upsert` (no tenant fill), and `DB::table()` on tenant tables.
+- Tenant isolation escape hatches (explicit, review on sight): `DB::table()` on tenant tables, `->toBase()` / `->getQuery()` on a tenant builder, and `withoutGlobalScopes()` (reads only; `TenantBuilder` still confines writes outside `Tenancy::system()`).
+- Outside system mode `insertUsing`, `insertOrIgnoreUsing`, `updateOrInsert`, `updateFrom` and `truncate` on tenant models are refused; `upsert` must include the tenant column in its conflict target.
+- Instance `deleteQuietly()` / `increment()` on another workspace's model is a silent no-op (confined to 0 rows), not an exception; the normal `delete()` / `save()` paths throw `TenantMismatch`.
+- Tenant models that need a custom Eloquent builder must extend `TenantBuilder` (enforced by `TenancyExhaustivenessTest`).
