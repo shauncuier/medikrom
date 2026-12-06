@@ -18,7 +18,7 @@ function contrastFixture(string $destructiveForeground, string $destructiveText 
         --muted: oklch(0.96 0 0); --muted-foreground: oklch(0.45 0 0); --primary: oklch(0.45 0.09 180); --primary-foreground: oklch(0.985 0 0);
         --secondary: oklch(0.96 0 0); --secondary-foreground: oklch(0.2 0 0); --accent: oklch(0.96 0 0); --accent-foreground: oklch(0.2 0 0);
         --destructive: oklch(0.55 0.2 27); --success: oklch(0.45 0.12 150); --success-foreground: oklch(0.985 0 0);
-        --warning: oklch(0.8 0.15 80); --warning-foreground: oklch(0.2 0.04 70); --info: oklch(0.5 0.12 250); --info-foreground: oklch(0.985 0 0);
+        --warning: oklch(0.8 0.15 80); --warning-foreground: oklch(0.2 0.04 70); --info: oklch(0.45 0.12 250); --info-foreground: oklch(0.985 0 0);
         --sidebar: oklch(0.98 0 0); --sidebar-foreground: oklch(0.2 0 0); --destructive-text: {$destructiveText}; --warning-text: oklch(0.5 0.1 70); --ring: oklch(0.55 0.1 180); --input: oklch(0.9 0 0);";
 
     return ":root { {$light} --destructive-foreground: {$destructiveForeground}; }\n.dark { {$light} --destructive-foreground: {$destructiveForeground}; }\n";

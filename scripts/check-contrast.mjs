@@ -37,6 +37,21 @@ const pairs = [
             (fg) => ({ bg, fg, min: 4.5 }),
         ),
     ),
+    // Soft badge text on its own tint (alphas match components/ui/badge.tsx).
+    ...['background', 'card'].flatMap((bg) =>
+        [
+            ['info', 'info'],
+            ['success', 'success'],
+            ['warning', 'warning-text'],
+            ['destructive', 'destructive-text'],
+        ].map(([tint, fg]) => ({
+            bg,
+            fg,
+            tint,
+            alpha: { light: 0.12, dark: 0.2 },
+            min: 4.5,
+        })),
+    ),
     { bg: 'background', fg: 'ring', min: 3 },
     { bg: 'background', fg: 'input', min: 0, report: true },
 ];
@@ -56,7 +71,7 @@ function block(css, selector) {
     return vars;
 }
 
-function toLuminance(value) {
+function toLinear(value) {
     const m = value.match(
         /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*(?:\/\s*[\d.%]+)?\s*\)$/,
     );
@@ -74,11 +89,24 @@ function toLuminance(value) {
         -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
         -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
     ].map((v) => Math.min(1, Math.max(0, v)));
-    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    return rgb;
 }
 
+const luminance = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+const toLuminance = (value) => luminance(toLinear(value));
+const encode = (v) =>
+    v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+const decode = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+
+// Soft badges paint `bg-{token}/{alpha}` over the page. Browsers composite in gamma-encoded
+// sRGB, so blend there, then return linear RGB for the luminance maths.
+const blend = (tint, base, alpha) =>
+    toLinear(base).map((b, i) =>
+        decode(encode(toLinear(tint)[i]) * alpha + encode(b) * (1 - alpha)),
+    );
+
 const ratio = (a, b) => {
-    const [hi, lo] = [toLuminance(a), toLuminance(b)].sort((x, y) => y - x);
+    const [hi, lo] = [a, b].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 };
 
@@ -91,17 +119,25 @@ for (const [theme, selector] of [
 ]) {
     const vars = block(css, selector);
     console.log(`\n${theme}`);
-    for (const { bg, fg, min, report } of pairs) {
+    for (const { bg, fg, min, report, tint, alpha } of pairs) {
         if (!vars[bg] || !vars[fg]) {
             console.log(`  FAIL  ${bg} / ${fg}: token missing`);
             failed++;
             continue;
         }
-        const r = ratio(vars[bg], vars[fg]);
+        if (tint && !vars[tint]) {
+            console.log(`  FAIL  ${tint}: token missing`);
+            failed++;
+            continue;
+        }
+        const bgLum = tint
+            ? luminance(blend(vars[tint], vars[bg], alpha[theme]))
+            : toLuminance(vars[bg]);
+        const r = ratio(bgLum, toLuminance(vars[fg]));
         const ok = report || r >= min;
         if (!ok) failed++;
         console.log(
-            `  ${report ? 'info' : ok ? 'ok  ' : 'FAIL'}  ${bg.padEnd(11)} / ${fg.padEnd(22)} ${r.toFixed(2).padStart(5)}:1  (min ${report ? 'n/a' : min})`,
+            `  ${report ? 'info' : ok ? 'ok  ' : 'FAIL'}  ${(tint ? `${bg}+${tint}/${alpha[theme] * 100}` : bg).padEnd(11)} / ${fg.padEnd(22)} ${r.toFixed(2).padStart(5)}:1  (min ${report ? 'n/a' : min})`,
         );
     }
 }

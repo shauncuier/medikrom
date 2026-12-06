@@ -13,12 +13,12 @@ const badgeVariants = cva(
           "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        info: "border-transparent bg-info/12 text-info dark:bg-info/8",
-        success: "border-transparent bg-success/12 text-success dark:bg-success/8",
+        info: "border-transparent bg-info/12 text-info dark:bg-info/20",
+        success: "border-transparent bg-success/12 text-success dark:bg-success/20",
         warning:
-          "border-transparent bg-warning/12 text-warning-text dark:bg-warning/8",
+          "border-transparent bg-warning/12 text-warning-text dark:bg-warning/20",
         destructive:
-          "border-transparent bg-destructive/12 text-destructive-text dark:bg-destructive/8",
+          "border-transparent bg-destructive/12 text-destructive-text dark:bg-destructive/20",
         muted: "border-transparent bg-muted text-muted-foreground",
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",

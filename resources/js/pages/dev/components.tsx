@@ -118,8 +118,15 @@ export default function Components() {
                         <p className="text-sm text-muted-foreground">
                             {d('description')}
                         </p>
-                        <Row>
-                            <span className="text-sm font-medium">
+                        <div
+                            role="group"
+                            aria-label={d('appearance')}
+                            className="flex flex-wrap items-center gap-3"
+                        >
+                            <span
+                                className="text-sm font-medium"
+                                aria-hidden="true"
+                            >
                                 {d('appearance')}
                             </span>
                             {(['light', 'dark'] as const).map((mode) => (
@@ -135,8 +142,8 @@ export default function Components() {
                                     {d(mode)}
                                 </Button>
                             ))}
-                            <LanguageSwitcher />
-                        </Row>
+                        </div>
+                        <LanguageSwitcher />
                     </header>
 
                     <Section title={d('sections.buttons')}>

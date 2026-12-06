@@ -68,7 +68,7 @@ Status is never colour-only: each state has a label and an icon.
 | No-show     | `destructive` soft | `user-x`         | No-show / আসেননি         |
 | Cancelled   | `muted`            | `x`              | Cancelled / বাতিল         |
 
-"Soft" = `bg-{token}/12 text-{token}` in light, `bg-{token}/8` in dark (a 20% tint drops the bright dark-mode text to ~3.3:1; at 8% it stays ≥ 4.8:1 on background and card). Text uses `text-warning-text` / `text-destructive-text` for those two.
+"Soft" = `bg-{token}/12 text-{token}` in light, `bg-{token}/20` in dark (verified by `scripts/check-contrast.mjs`, which composites the tint over `background` and `card` in sRGB; ≥ 5.1:1). Text uses `text-warning-text` / `text-destructive-text` for those two.
 
 ---
 

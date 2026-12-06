@@ -301,7 +301,7 @@ return [
             'primary' => 'প্রধান',
             'secondary' => 'দ্বিতীয়',
             'outline' => 'আউটলাইন',
-            'ghost' => 'হালকা',
+            'ghost' => 'স্বচ্ছ',
             'destructive' => 'মুছুন',
             'link' => 'লিংক',
             'small' => 'ছোট',

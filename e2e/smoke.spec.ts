@@ -27,7 +27,7 @@ test('login page switches from English to Bangla', async ({ page }) => {
         page.getByRole('heading', { name: loginHeading.en }),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'বাংলা' }).click();
+    await page.getByRole('button', { name: 'বাংলা' }).first().click();
     await expect(
         page.getByRole('heading', { name: loginHeading.bn }),
     ).toBeVisible();
@@ -126,7 +126,7 @@ test.describe('welcome page', () => {
     async function openWelcome(page: Page, locale: 'en' | 'bn') {
         await page.goto('/');
         if (locale === 'bn') {
-            await page.getByRole('button', { name: 'বাংলা' }).click();
+            await page.getByRole('button', { name: 'বাংলা' }).first().click();
         }
         await expect(
             page.getByRole('heading', {
@@ -177,13 +177,22 @@ test.describe('component sheet', () => {
         await page.goto('/dev/components');
         if (locale === 'bn') {
             await page.getByRole('button', { name: 'বাংলা' }).first().click();
+            // The switch is a PUT plus reload: do not act on the English page.
+            await expect(
+                page.getByRole('heading', { level: 1, name: 'কম্পোনেন্ট শিট' }),
+            ).toBeVisible();
         }
+        const labels = {
+            en: { group: 'Appearance', light: 'Light', dark: 'Dark' },
+            bn: { group: 'থিম', light: 'হালকা', dark: 'গাঢ়' },
+        }[locale];
         await page
+            .getByRole('group', { name: labels.group })
             .getByRole('button', {
-                name: dark ? /^(Dark|গাঢ়)$/ : /^(Light|হালকা)$/,
+                name: dark ? labels.dark : labels.light,
+                exact: true,
             })
             .click();
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     }
 
     for (const locale of ['en', 'bn'] as const) {
@@ -192,11 +201,12 @@ test.describe('component sheet', () => {
                 page,
             }) => {
                 await openSheet(page, locale, dark);
-                // axe misreads oklch text on the dark primary fill (reports ~3.5:1 where the
-                // rendered pair is ~8:1); dark token pairs are covered by scripts/check-contrast.mjs.
+                // In dark mode axe misreads oklch text colours (e.g. info text as #5794d2 where
+                // the browser paints #6da9e7), so primary fills and badges are excluded there only;
+                // those pairs are covered by scripts/check-contrast.mjs.
                 const axe = new AxeBuilder({ page });
                 if (dark) {
-                    axe.disableRules('color-contrast');
+                    axe.exclude('.bg-primary').exclude('[data-slot="badge"]');
                 }
                 const { violations } = await axe.analyze();
                 expect(
