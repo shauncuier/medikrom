@@ -58,6 +58,74 @@ final class Guards
         self::connection($connection)->statement("CREATE UNIQUE INDEX {$name} ON {$table} ({$cols}) WHERE {$where}");
     }
 
+    /**
+     * Forbid deletes and updates on a table. Columns in $nullableOnErasure may only be set to NULL,
+     * and only if every other column is unchanged (so an erasure cannot also rewrite history).
+     *
+     * @param  list<string>  $nullableOnErasure
+     */
+    public static function appendOnly(string $table, array $nullableOnErasure = [], ?string $connection = null): void
+    {
+        self::identifier($table);
+        array_map(self::identifier(...), $nullableOnErasure);
+        $db = self::connection($connection);
+        $driver = $db->getDriverName();
+
+        if (! in_array($driver, ['pgsql', 'sqlite'], true)) {
+            self::unsupported($db);
+        }
+
+        $columns = $db->getSchemaBuilder()->getColumnListing($table);
+        array_map(self::identifier(...), $columns);
+
+        $locked = array_values(array_diff($columns, $nullableOnErasure));
+
+        if ($driver === 'sqlite') {
+            $unchanged = array_map(fn (string $c) => "NEW.{$c} IS OLD.{$c}", $locked);
+            $erasable = array_map(fn (string $c) => "(NEW.{$c} IS OLD.{$c} OR NEW.{$c} IS NULL)", $nullableOnErasure);
+            $allowed = implode(' AND ', [...$unchanged, ...$erasable]) ?: '1';
+
+            $db->statement("CREATE TRIGGER {$table}_no_delete BEFORE DELETE ON {$table} BEGIN SELECT RAISE(ABORT, 'append-only'); END");
+            $db->statement("CREATE TRIGGER {$table}_no_update BEFORE UPDATE ON {$table} WHEN NOT ({$allowed}) BEGIN SELECT RAISE(ABORT, 'append-only'); END");
+
+            return;
+        }
+
+        $unchanged = array_map(fn (string $c) => "NEW.{$c} IS NOT DISTINCT FROM OLD.{$c}", $locked);
+        $erasable = array_map(fn (string $c) => "(NEW.{$c} IS NOT DISTINCT FROM OLD.{$c} OR NEW.{$c} IS NULL)", $nullableOnErasure);
+        $allowed = implode(' AND ', [...$unchanged, ...$erasable]) ?: 'TRUE';
+
+        $db->statement(
+            "CREATE FUNCTION {$table}_append_only() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN "
+            ."IF TG_OP = 'DELETE' OR NOT ({$allowed}) THEN RAISE EXCEPTION 'append-only'; END IF; RETURN NEW; END; \$\$"
+        );
+        $db->statement("CREATE TRIGGER {$table}_append_only BEFORE UPDATE OR DELETE ON {$table} FOR EACH ROW EXECUTE FUNCTION {$table}_append_only()");
+    }
+
+    public static function dropAppendOnly(string $table, ?string $connection = null): void
+    {
+        self::identifier($table);
+        $db = self::connection($connection);
+
+        match ($db->getDriverName()) {
+            'pgsql' => self::dropPgsqlAppendOnly($db, $table),
+            'sqlite' => self::dropSqliteAppendOnly($db, $table),
+            default => self::unsupported($db),
+        };
+    }
+
+    private static function dropPgsqlAppendOnly(Connection $db, string $table): void
+    {
+        $db->statement("DROP TRIGGER IF EXISTS {$table}_append_only ON {$table}");
+        $db->statement("DROP FUNCTION IF EXISTS {$table}_append_only()");
+    }
+
+    private static function dropSqliteAppendOnly(Connection $db, string $table): void
+    {
+        $db->statement("DROP TRIGGER IF EXISTS {$table}_no_delete");
+        $db->statement("DROP TRIGGER IF EXISTS {$table}_no_update");
+    }
+
     private static function createSqliteTriggers(Connection $db, string $table): void
     {
         foreach (['ins' => 'INSERT', 'upd' => 'UPDATE'] as $suffix => $event) {
