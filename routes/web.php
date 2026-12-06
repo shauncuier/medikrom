@@ -13,7 +13,11 @@ Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
     Route::get('workspaces', [WorkspaceController::class, 'index'])->name('workspaces.index');
-    Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])->name('workspaces.current.store');
 });
+
+// Switching checks the memberships itself; an old or revoked X-Tenant must not block it.
+Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])
+    ->middleware(['auth', 'verified'])
+    ->name('workspaces.current.store');
 
 require __DIR__.'/settings.php';

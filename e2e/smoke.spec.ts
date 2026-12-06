@@ -47,6 +47,38 @@ test('reception picks Demo Clinic from the picker', async ({ page }) => {
     ).toContainText('Demo Clinic');
 });
 
+test('switching workspace in one tab does not move another tab', async ({
+    context,
+}) => {
+    const tabA = await context.newPage();
+    await signIn(tabA, 'reception@example.com');
+    await tabA.goto('/workspaces');
+    await tabA.getByRole('button', { name: /Demo Clinic/ }).click();
+    const switcherA = tabA.getByRole('button', { name: 'Switch workspace' });
+    await expect(switcherA).toContainText('Demo Clinic');
+
+    const tabB = await context.newPage();
+    await tabB.goto('/dashboard');
+    const switcherB = tabB.getByRole('button', { name: 'Switch workspace' });
+    await expect(switcherB).toContainText('Demo Clinic');
+    await switcherB.click();
+    await tabB.getByRole('menuitem', { name: /Dr\. Demo's Practice/ }).click();
+    await expect(switcherB).toContainText("Dr. Demo's Practice");
+
+    // Tab A still shows the clinic, so its next request must say so.
+    const request = tabA.waitForRequest(
+        (r) =>
+            r.url().endsWith('/dashboard') &&
+            r.headers()['x-inertia'] === 'true',
+    );
+    await tabA
+        .getByRole('link', { name: 'Dashboard', exact: true })
+        .first()
+        .click();
+    expect((await request).headers()['x-tenant']).toMatch(/^org:/);
+    await expect(switcherA).toContainText('Demo Clinic');
+});
+
 test('axe finds no serious violations on login and dashboard', async ({
     page,
 }) => {
