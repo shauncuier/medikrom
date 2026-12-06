@@ -1,0 +1,102 @@
+# Spec: identity — V1
+
+Status: **approved by default** 2026-12-07 (owner asked to "complete major part as soon as possible"; Claude's recommendations apply; owner may still change anything). Module id: `identity` ([capability map](capability-map.md)).
+Sources: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §10; [`USER-FLOWS.md`](../../USER-FLOWS.md) F1–F3; [`UX-STRATEGY.md`](../../UX-STRATEGY.md); market report (phone-first users, feature phones, SMS cost).
+
+## Assumptions
+
+1. Web only in V1 (Fortify, session cookies). Sanctum tokens for mobile/desktop wait for the apps (`clinic-server` era).
+2. A person signs up and signs in with **a Bangladeshi mobile number or an email**. Phone is the primary path; email stays for people who prefer it.
+3. Phone sign-up and phone password-reset use a **6-digit SMS code** sent through `notifications` (`OtpCode`, log driver until the SMS provider is chosen).
+4. Fortify's existing 2FA (TOTP + recovery codes) and passkeys stay; we add a platform setting **require MFA for staff** (off in local/testing/e2e, on in production by default).
+5. `users.email` becomes nullable; `users.phone` is added (nullable, unique, normalised `+8801…`). At least one of the two is required. The base users migration is still editable? **No** — `main` has shipped migrations; use a **new** migration (forward-only).
+6. Onboarding ("I am a doctor" → create practice; "I work for a doctor" → accept invitation) belongs to `workspaces`, the next module. Identity ends at "signed in, verified".
+
+## Objective
+
+Let doctors, assistants and patients get into Medikrom quickly and safely with the phone they already have, in Bangla or English, and keep accounts safe from guessing, stolen sessions and lost devices.
+
+## Behaviour
+
+### Sign-up
+
+- Form: name, **phone or email** (one field "Mobile number or email", auto-detected), password (8–128, ≥ 1 letter and ≥ 1 number; uncompromised check via `Password::uncompromised()` **only in production** — needs internet), language from the current locale.
+- Phone → create user unverified, send OTP (6 digits, valid 10 min, 5 attempts, resend after 60 s, max 5 sends/hour per phone and per IP) → `/verify-phone` screen → verified → signed in.
+- Email → Fortify's email verification link (existing).
+- Duplicate phone/email → generic "That number or email is already registered. Sign in or reset your password." (no account enumeration beyond what Fortify already does).
+
+### Sign-in
+
+- Field "Mobile number or email" + password. Phone input accepts `01…`, `+880…`, Bangla digits.
+- Unverified phone accounts are sent to `/verify-phone` after correct password.
+- **Lockout:** 5 failed attempts per account → locked 15 min (message says when to retry); plus rate limit per IP (Fortify limiter, 10/min). Lockouts audited (`security.login_locked`).
+- Successful sign-in audited (`auth.login`), failed attempts **not** audited individually (logs only), to avoid flooding.
+
+### Password reset
+
+- Email accounts: Fortify link (existing).
+- Phone accounts: enter phone → OTP → new password. Same limits as sign-up OTP. Reset revokes all other sessions (`auth.password_reset` audited).
+- Change password (settings) also revokes other sessions (`auth.password_changed`).
+
+### Sessions
+
+- Settings → **Sessions**: list this user's active sessions (device/browser from user agent, approximate time, "this device"), revoke one, revoke all others. Uses the existing `sessions` table (database driver). Audited `auth.session_revoked`.
+- Logout clears `df_tenant` cookie (review leftover) and audits `auth.logout`.
+
+### MFA for staff
+
+- Setting `security.require_mfa_for_staff` (config/env now; admin UI later). When on, any user with a workspace membership or `DOCTOR`/`SUPER_ADMIN` platform role who hasn't confirmed 2FA is redirected to Settings → Security after sign-in until they enable it (passkey counts as MFA). Patients-only accounts are exempt.
+
+### Language
+
+- Guest choice carries into sign-up and sign-in (already built). OTP SMS in the account's locale, Bangla when none.
+
+### Data
+
+- New migration: `users.phone` (string 16, nullable, unique), `users.phone_verified_at` (nullable), `users.email` nullable, `users.locked_until` (nullable datetime), `users.failed_logins` (unsigned small int, default 0).
+- `otp_codes` table: id, purpose (`signup`|`reset`), phone hash, code hash (bcrypt/argon), attempts, expires_at, consumed_at, created_at. Never store the raw code.
+
+## Tech Stack
+
+Fortify 1.x (existing), Laravel rate limiter, `App\Support\Phone` (from `notifications`), notifications `OtpCode`, Audit service, Inertia React pages (auth layout), Pest + Playwright.
+
+## Project Structure
+
+```
+app/Domain/Auth/            Otp/OtpService.php, Otp/OtpCode model, Lockout.php, Sessions/…
+app/Actions/Fortify/        CreateNewUser (phone|email), ResetUserPassword (existing)
+app/Http/Controllers/Auth/  VerifyPhoneController, PhonePasswordResetController
+app/Http/Controllers/Settings/SessionsController
+resources/js/pages/auth/    verify-phone.tsx, forgot-password-phone.tsx (or a combined forgot page)
+resources/js/pages/settings/sessions.tsx
+tests/Feature/Auth/*, e2e/auth.spec.ts
+```
+
+## Testing Strategy
+
+Feature tests for every flow (sign-up phone/email, verify OTP right/wrong/expired/too many, resend throttle, login phone/email, lockout and unlock, phone reset, sessions list/revoke, logout clears cookie, MFA-required redirect, patient exempt), enum-value pin tests (review leftover), audit rows written without codes/phones. E2E: phone sign-up → verify (read OTP from the log driver / test hook only in e2e env) → dashboard in Bangla; axe + 360 px on new pages.
+
+## Boundaries
+
+- **Always:** hash OTPs and phone lookups; rate-limit every OTP send and check; audit sensitive auth events without secrets; EN/BN strings.
+- **Ask first:** Google sign-in; Sanctum/mobile tokens; changing password rules.
+- **Never:** store raw OTPs or passwords; reveal whether a number/email exists beyond Fortify's defaults; send real SMS outside production; weaken existing 2FA/passkeys.
+
+## Success Criteria
+
+1. A new user signs up with `01712345678`, receives a 6-digit code via the SMS log driver, verifies, and lands signed in — in Bangla and English.
+2. Sign-in works with phone or email; 5 wrong passwords lock the account for 15 min; the 6th attempt with the right password is refused until unlock.
+3. Phone password reset works end to end and revokes other sessions.
+4. Settings → Sessions lists and revokes sessions; logout clears `df_tenant`.
+5. With MFA-for-staff on, a doctor without 2FA is sent to Security; a patient is not.
+6. OTPs are never stored or logged raw; audit rows hold no phone or code.
+7. `composer ci:check` + `npm run e2e` green; STATUS + capability map updated.
+
+## Out of Scope (Deferred)
+
+Sanctum tokens/refresh rotation (apps), Google sign-in, admin MFA reset UI (`admin-console`), breached-password check outside production, onboarding/invitations (`workspaces`).
+
+## Open questions (answered by default)
+
+1. Should patients be able to sign up themselves in V1? **Yes** (needed for online booking later); they simply have no workspace.
+2. Email optional for doctors? **Yes** — phone is enough; email can be added later in settings.
