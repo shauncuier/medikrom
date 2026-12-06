@@ -1,6 +1,6 @@
 # Capability Map: Medikrom
 
-Status: **proposed** — awaiting owner review. Date: 2026-12-07.
+Status: **approved** by owner 2026-12-07 (order and module split as written). Date: 2026-12-07.
 Sources: [`BUILD-SPEC.md`](../../BUILD-SPEC.md), [`ROADMAP.md`](../../ROADMAP.md), [`PROJECT-ANALYSIS.md`](../../PROJECT-ANALYSIS.md).
 
 Each module gets its own spec, named `SPEC-<module-id>.md` in this folder, written in build order. Module ids are stable and never renamed.
