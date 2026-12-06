@@ -11,6 +11,8 @@ final class AuditMetadata
 
     public const MAX_VALUE_LENGTH = 100;
 
+    private const PHONE_SIZED_INT = 1_000_000_000;
+
     /**
      * @param  array<array-key, mixed>  $metadata
      * @return array<string, int|bool|string|null>
@@ -39,12 +41,18 @@ final class AuditMetadata
 
     private static function isAllowedValue(mixed $value): bool
     {
-        if ($value === null || is_int($value) || is_bool($value)) {
+        if ($value === null || is_bool($value)) {
             return true;
+        }
+
+        // Phone numbers are banned; no legitimate count or id here has ten digits.
+        if (is_int($value)) {
+            return abs($value) < self::PHONE_SIZED_INT;
         }
 
         return is_string($value)
             && strlen($value) <= self::MAX_VALUE_LENGTH
-            && preg_match('/^[A-Za-z0-9_.:\\\\-]+$/D', $value) === 1;
+            && preg_match('/^[A-Za-z0-9_.:\\\\-]+$/D', $value) === 1
+            && preg_match('/^[0-9\\-.:+ ]{10,}$/D', $value) !== 1;
     }
 }

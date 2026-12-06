@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Append-only platform log. Deliberately not BelongsToTenant: rows may belong to no workspace,
- * so read it only through Tenancy::system().
+ * so read it only through Tenancy::system(). created_at is fillable only for tests and backfills;
+ * Audit::record (Task 3) is the only intended writer.
  *
  * @property string $id
  * @property AuditAction $action
