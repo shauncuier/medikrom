@@ -25,7 +25,9 @@ export default function AuthSimpleLayout({
                             className="flex flex-col items-center gap-2 font-medium"
                         >
                             <AppLogoIcon size="lg" className="mb-1 size-9" />
-                            <span className="sr-only">{title && t(title)}</span>
+                            <span className="text-lg font-bold">
+                                {t('brand.name')}
+                            </span>
                         </Link>
 
                         <div className="space-y-2 text-center">

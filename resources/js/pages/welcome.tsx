@@ -8,7 +8,7 @@ import { dashboard, home, login, register } from '@/routes';
 const benefits = ['serials', 'prescriptions', 'phone'] as const;
 
 export default function Welcome() {
-    const { auth, name } = usePage().props;
+    const { auth } = usePage().props;
     const t = useT();
     const locale = useLocale();
     const year = String(new Date().getFullYear());
@@ -18,11 +18,7 @@ export default function Welcome() {
             <Head title={t('welcome.title')} />
             <div className="flex min-h-screen flex-col bg-background text-foreground">
                 <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-                    <Link
-                        href={home()}
-                        className="flex min-h-11 items-center"
-                        aria-label={name}
-                    >
+                    <Link href={home()} className="flex min-h-11 items-center">
                         <AppLogo />
                     </Link>
                     <nav className="flex items-center gap-1">
