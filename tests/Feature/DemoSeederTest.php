@@ -1,0 +1,48 @@
+<?php
+
+use App\Domain\Auth\PlatformRole;
+use App\Domain\Doctors\Models\DoctorProfile;
+use App\Domain\Organizations\Models\Organization;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoWorkspaceSeeder;
+use Illuminate\Support\Facades\Hash;
+
+function seededWorkspaces(string $email): array
+{
+    return User::where('email', $email)->firstOrFail()->workspaces()
+        ->map(fn ($membership) => [$membership->name, $membership->role->value])
+        ->all();
+}
+
+it('seeds the demo workspaces idempotently', function () {
+    $this->seed(DemoWorkspaceSeeder::class);
+    $this->seed(DemoWorkspaceSeeder::class);
+
+    expect(User::count())->toBe(6)
+        ->and(Organization::count())->toBe(1)
+        ->and(DoctorProfile::count())->toBe(1)
+        ->and(Organization::first())->name->toBe('Demo Clinic')->is_demo->toBeTrue()
+        ->and(DoctorProfile::first()->is_demo)->toBeTrue();
+
+    expect(seededWorkspaces('owner@example.com'))->toBe([['Demo Clinic', 'ORG_OWNER']])
+        ->and(seededWorkspaces('admin@example.com'))->toBe([['Demo Clinic', 'ORG_ADMIN']])
+        ->and(seededWorkspaces('accounts@example.com'))->toBe([['Demo Clinic', 'ACCOUNTANT']])
+        ->and(seededWorkspaces('reception@example.com'))->toHaveCount(2)
+        ->and(seededWorkspaces('doctor@example.com'))->toHaveCount(2)
+        ->and(seededWorkspaces('patient@example.com'))->toBe([]);
+});
+
+it('gives the demo users verified emails, the shared password and platform roles', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $doctor = User::where('email', 'doctor@example.com')->firstOrFail();
+    $patient = User::where('email', 'patient@example.com')->firstOrFail();
+
+    expect(User::whereNull('email_verified_at')->count())->toBe(0)
+        ->and(Hash::check('password', $doctor->password))->toBeTrue()
+        ->and($doctor->hasPlatformRole(PlatformRole::Doctor))->toBeTrue()
+        ->and($doctor->doctorProfile->display_name)->toBe("Dr. Demo's Practice")
+        ->and($patient->hasPlatformRole(PlatformRole::Patient))->toBeTrue()
+        ->and(User::where('email', 'test@example.com')->exists())->toBeFalse();
+});

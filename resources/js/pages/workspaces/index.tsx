@@ -45,12 +45,14 @@ export default function Workspaces({
                                             <Button
                                                 type="submit"
                                                 variant="outline"
-                                                className="w-full justify-between"
+                                                className="min-h-11 w-full justify-between"
                                                 disabled={processing}
                                             >
                                                 <span>{workspace.name}</span>
                                                 <span className="text-xs text-muted-foreground">
-                                                    {workspace.role}
+                                                    {t(
+                                                        `workspaces.roles.${workspace.role}`,
+                                                    )}
                                                 </span>
                                             </Button>
                                             <InputError

@@ -191,6 +191,10 @@ return [
 
     'dashboard' => [
         'title' => 'Dashboard',
+        'noWorkspace' => [
+            'title' => 'No workspace yet',
+            'body' => 'Your account is not part of a clinic or practice yet. Ask a clinic owner to invite you.',
+        ],
     ],
 
     'welcome' => [
@@ -205,10 +209,22 @@ return [
         'choose_title' => 'Choose a workspace',
         'choose_description' => 'Pick the clinic or practice you want to work in',
         'none' => 'You are not a member of any workspace yet.',
+        'switch' => 'Switch workspace',
+        'current' => 'Current workspace',
+        'select' => 'Select workspace',
+        'roles' => [
+            'ORG_OWNER' => 'Owner',
+            'ORG_ADMIN' => 'Admin',
+            'DOCTOR' => 'Doctor',
+            'RECEPTIONIST' => 'Receptionist',
+            'ACCOUNTANT' => 'Accountant',
+            'PRACTICE_OWNER' => 'Practice owner',
+        ],
     ],
 
     'common' => [
         'language' => [
+            'switch_to' => 'Switch language to :language',
             'en' => 'English',
             'bn' => 'বাংলা',
         ],

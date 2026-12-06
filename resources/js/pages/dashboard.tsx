@@ -1,10 +1,31 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import { Building2 } from 'lucide-react';
 import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { useT } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 
 export default function Dashboard() {
     const t = useT();
+    const { workspaces } = usePage().props;
+
+    if (workspaces.length === 0) {
+        return (
+            <>
+                <Head title={t('dashboard.title')} />
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                    <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <Building2 className="size-6" aria-hidden="true" />
+                    </div>
+                    <h2 className="text-lg font-semibold">
+                        {t('dashboard.noWorkspace.title')}
+                    </h2>
+                    <p className="max-w-md text-sm text-muted-foreground">
+                        {t('dashboard.noWorkspace.body')}
+                    </p>
+                </div>
+            </>
+        );
+    }
 
     return (
         <>
