@@ -44,6 +44,19 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Playwright only. Fixed path and no DB_URL, so `e2e:reset` can never reach another database.
+        'e2e' => [
+            'driver' => 'sqlite',
+            'url' => null,
+            'database' => database_path('e2e.sqlite'),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+            'busy_timeout' => null,
+            'journal_mode' => null,
+            'synchronous' => null,
+            'transaction_mode' => 'DEFERRED',
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
