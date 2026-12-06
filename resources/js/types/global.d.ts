@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Locale, Translations } from '@/types/i18n';
 import type { Workspace } from '@/types/workspace';
 
 declare module 'react' {
@@ -11,6 +12,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            locale: Locale;
+            translations: Translations;
             auth: Auth;
             workspace: Workspace | null;
             workspaces: Workspace[];

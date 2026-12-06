@@ -3,6 +3,7 @@ import CurrentWorkspaceController from '@/actions/App/Http/Controllers/CurrentWo
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import { index } from '@/routes/workspaces';
 import type { Workspace } from '@/types';
 
@@ -11,19 +12,21 @@ export default function Workspaces({
 }: {
     workspaces: Workspace[];
 }) {
+    const t = useT();
+
     return (
         <>
-            <Head title="Choose a workspace" />
+            <Head title={t('workspaces.choose_title')} />
 
             <div className="flex flex-col gap-6 p-4">
                 <Heading
-                    title="Choose a workspace"
-                    description="Pick the clinic or practice you want to work in"
+                    title={t('workspaces.choose_title')}
+                    description={t('workspaces.choose_description')}
                 />
 
                 {workspaces.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        You are not a member of any workspace yet.
+                        {t('workspaces.none')}
                     </p>
                 ) : (
                     <ul className="flex flex-col gap-2">
@@ -68,7 +71,7 @@ export default function Workspaces({
 Workspaces.layout = {
     breadcrumbs: [
         {
-            title: 'Workspaces',
+            title: 'workspaces.title',
             href: index(),
         },
     ],
