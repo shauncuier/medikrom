@@ -49,6 +49,66 @@ test('the saved user language beats the cookie', function () {
         ->assertInertia(fn ($page) => $page->where('locale', 'bn'));
 });
 
+test('a user who never chose a language follows the cookie, then english', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->withCookie('df_locale', 'bn')->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('locale', 'bn'));
+
+    $this->defaultCookies = [];
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('locale', 'en'));
+});
+
+test('the language chosen as a guest survives logging in', function () {
+    $user = User::factory()->create();
+
+    $this->put(route('locale.update'), ['locale' => 'bn'])->assertCookie('df_locale', 'bn');
+
+    $this->withCookie('df_locale', 'bn')
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    expect($user->fresh()->locale)->toBe('bn');
+
+    $this->defaultCookies = [];
+    $this->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        ->where('locale', 'bn')
+        ->where('auth.user.locale', 'bn'));
+});
+
+test('logging in never overrides a saved language with the cookie', function () {
+    $user = User::factory()->create(['locale' => 'en']);
+
+    $this->withCookie('df_locale', 'bn')
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+    expect($user->fresh()->locale)->toBe('en');
+
+    $this->withCookie('df_locale', 'bn')->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('locale', 'en'));
+});
+
+test('logging in ignores an unsupported cookie value', function (string $cookie) {
+    $user = User::factory()->create();
+
+    $this->withCookie('df_locale', $cookie)
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+    expect($user->fresh()->locale)->toBeNull();
+})->with(['fr', 'bn-BD', 'BN', '<script>']);
+
+test('registering keeps the language chosen as a guest', function () {
+    $this->withCookie('df_locale', 'bn')->post(route('register.store'), [
+        'name' => 'Guest Bangla',
+        'email' => 'guest-bn@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    expect(User::where('email', 'guest-bn@example.com')->value('locale'))->toBe('bn');
+});
+
 test('only supported locales can be chosen', function () {
     $this->putJson(route('locale.update'), ['locale' => 'fr'])->assertUnprocessable()->assertJsonValidationErrors('locale');
     $this->putJson(route('locale.update'), [])->assertUnprocessable();

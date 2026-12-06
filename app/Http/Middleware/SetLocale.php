@@ -30,9 +30,20 @@ class SetLocale
         }
 
         $user = $request->user();
-        $candidate = $user instanceof User ? $user->locale : $request->cookie(self::COOKIE);
+        $chosen = $user instanceof User ? self::supported($user->locale) : null;
 
-        return is_string($candidate) && in_array($candidate, self::SUPPORTED, true) ? $candidate : self::DEFAULT;
+        return $chosen ?? self::fromCookie($request) ?? self::DEFAULT;
+    }
+
+    /** The guest's language from the df_locale cookie, only if it is exactly a supported locale. */
+    public static function fromCookie(Request $request): ?string
+    {
+        return self::supported($request->cookie(self::COOKIE));
+    }
+
+    private static function supported(mixed $value): ?string
+    {
+        return is_string($value) && in_array($value, self::SUPPORTED, true) ? $value : null;
     }
 
     private function fromAcceptLanguage(Request $request): string
