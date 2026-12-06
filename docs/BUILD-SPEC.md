@@ -44,15 +44,16 @@ Read it top to bottom once. Then build phase by phase (§21), and treat every **
 
 **DocFlow** is a bilingual (English and বাংলা) system for doctors, chambers, clinics, hospitals and diagnostic centres in Bangladesh, and for their patients. It must work in rural areas with slow or no internet.
 
-| Who | What they do in DocFlow |
-|---|---|
-| **Patient** | Finds doctors, books a serial or slot (online, as a guest with a phone code, or walks in), sees and manages appointments, receives signed prescriptions as PDF, lets a chosen doctor see their history from other providers for a set time |
-| **Doctor** | Keeps a verified profile; runs chambers with schedules, fees and booking rules; sees the day's queue; writes, signs, amends and voids prescriptions; designs their printed pad |
-| **Clinic staff** | Front desk (queue, walk-ins, check-in, "now serving"), patient registration, reports; accountants see invoices |
-| **Clinic owner/admin** | Branches, departments, staff, invitations, roles, chambers, billing |
-| **DocFlow admin** | Platform figures, users, doctor verification, organizations, subscriptions, payments to confirm, support tickets, templates, settings, audit log, emergency record access |
+| Who                    | What they do in DocFlow                                                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Patient**            | Finds doctors, books a serial or slot (online, as a guest with a phone code, or walks in), sees and manages appointments, receives signed prescriptions as PDF, lets a chosen doctor see their history from other providers for a set time |
+| **Doctor**             | Keeps a verified profile; runs chambers with schedules, fees and booking rules; sees the day's queue; writes, signs, amends and voids prescriptions; designs their printed pad                                                             |
+| **Clinic staff**       | Front desk (queue, walk-ins, check-in, "now serving"), patient registration, reports; accountants see invoices                                                                                                                             |
+| **Clinic owner/admin** | Branches, departments, staff, invitations, roles, chambers, billing                                                                                                                                                                        |
+| **DocFlow admin**      | Platform figures, users, doctor verification, organizations, subscriptions, payments to confirm, support tickets, templates, settings, audit log, emergency record access                                                                  |
 
 Two kinds of **workspace** share the platform:
+
 - a **practice**: one independent doctor and their staff;
 - an **organization**: a clinic, hospital, diagnostic centre or medical centre, with branches, departments, doctors and staff.
 
@@ -122,13 +123,13 @@ flowchart LR
 
 ### Who does what
 
-| Part | Responsibility | Why this tool |
-|---|---|---|
-| **Laravel** | Everything with business rules: accounts, workspaces, permissions, doctors, chambers, booking, patients, prescriptions, billing, notifications, admin, audit, sync API, web pages (Inertia + React), the JSON API for mobile and desktop, queues and scheduled jobs | Fast to build forms, rules and admin screens; strong ecosystem for auth, queues, mail, i18n and testing |
-| **Go `search-svc`** | Keeps the whole medicine catalogue (~51,000 products today, ~78,000 collected) in memory and answers each keystroke in a few milliseconds (§14) | Needs predictable sub-30 ms latency on every keystroke, at any database distance |
-| **Go `pdf-svc`** | Renders prescription and invoice PDFs from HTML with headless Chromium, with Bangla fonts embedded (§15) | Long-lived browser process with crash recovery; keeps Chromium out of PHP workers |
-| **Go `clinic-agent`** | On a clinic PC: runs the clinic server as a background service, replays offline actions to the cloud, pulls cloud changes, takes nightly encrypted backups and restores them (§19) | One small binary per OS, no runtime to install, easy to run as a Windows service |
-| **MySQL 8.4** | The single source of truth, online and on clinic PCs | Requested stack; enforces CHECK constraints, has triggers and generated columns |
+| Part                  | Responsibility                                                                                                                                                                                                                                                      | Why this tool                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Laravel**           | Everything with business rules: accounts, workspaces, permissions, doctors, chambers, booking, patients, prescriptions, billing, notifications, admin, audit, sync API, web pages (Inertia + React), the JSON API for mobile and desktop, queues and scheduled jobs | Fast to build forms, rules and admin screens; strong ecosystem for auth, queues, mail, i18n and testing |
+| **Go `search-svc`**   | Keeps the whole medicine catalogue (~51,000 products today, ~78,000 collected) in memory and answers each keystroke in a few milliseconds (§14)                                                                                                                     | Needs predictable sub-30 ms latency on every keystroke, at any database distance                        |
+| **Go `pdf-svc`**      | Renders prescription and invoice PDFs from HTML with headless Chromium, with Bangla fonts embedded (§15)                                                                                                                                                            | Long-lived browser process with crash recovery; keeps Chromium out of PHP workers                       |
+| **Go `clinic-agent`** | On a clinic PC: runs the clinic server as a background service, replays offline actions to the cloud, pulls cloud changes, takes nightly encrypted backups and restores them (§19)                                                                                  | One small binary per OS, no runtime to install, easy to run as a Windows service                        |
+| **MySQL 8.4**         | The single source of truth, online and on clinic PCs                                                                                                                                                                                                                | Requested stack; enforces CHECK constraints, has triggers and generated columns                         |
 
 Laravel is the **only** writer of business data. Go services either read (search) or act on Laravel's behalf through its API (clinic-agent). `pdf-svc` touches no database at all.
 
@@ -138,22 +139,22 @@ Laravel is the **only** writer of business data. Go services either read (search
 
 Use the **latest stable** release of each when you start, and record exact versions in the lockfiles. Minimums:
 
-| Area | Choice | Minimum |
-|---|---|---|
-| Language | PHP | 8.4 |
-| Framework | Laravel | 12 |
-| Web UI | Inertia.js + React + TypeScript, Tailwind CSS, shadcn/ui (Radix) | React 19, Tailwind 4 |
-| Auth | Laravel Fortify (web, cookies), Laravel Sanctum (mobile/desktop tokens) | — |
-| Queues | Laravel queues on Redis, Laravel Horizon for monitoring | Redis 7 |
-| Realtime ("now serving") | Laravel Reverb (WebSockets) | — |
-| Go services | Go, `net/http` (or chi), `pgx`-equivalent `go-sql-driver/mysql`, `chromedp` | Go 1.25 |
-| Database | MySQL Community 8.4 LTS (or TiDB Cloud in MySQL mode, see §8.5) | 8.4 |
-| Files | Cloudflare R2 (S3 API) via Laravel filesystem; ClamAV scan before storing | — |
-| Mobile | Expo (React Native), unchanged from today; talks to the Laravel API | — |
-| Desktop | Tauri 2 shell around the web app, unchanged from today | — |
-| Tests | Pest (PHP), Go `testing`, Playwright (end to end and accessibility) | — |
-| Static checks | Larastan (PHPStan level 8), Laravel Pint, `go vet` + `staticcheck`, ESLint, TypeScript strict | — |
-| CI | GitHub Actions | — |
+| Area                     | Choice                                                                                        | Minimum              |
+| ------------------------ | --------------------------------------------------------------------------------------------- | -------------------- |
+| Language                 | PHP                                                                                           | 8.4                  |
+| Framework                | Laravel                                                                                       | 12                   |
+| Web UI                   | Inertia.js + React + TypeScript, Tailwind CSS, shadcn/ui (Radix)                              | React 19, Tailwind 4 |
+| Auth                     | Laravel Fortify (web, cookies), Laravel Sanctum (mobile/desktop tokens)                       | —                    |
+| Queues                   | Laravel queues on Redis, Laravel Horizon for monitoring                                       | Redis 7              |
+| Realtime ("now serving") | Laravel Reverb (WebSockets)                                                                   | —                    |
+| Go services              | Go, `net/http` (or chi), `pgx`-equivalent `go-sql-driver/mysql`, `chromedp`                   | Go 1.25              |
+| Database                 | MySQL Community 8.4 LTS (or TiDB Cloud in MySQL mode, see §8.5)                               | 8.4                  |
+| Files                    | Cloudflare R2 (S3 API) via Laravel filesystem; ClamAV scan before storing                     | —                    |
+| Mobile                   | Expo (React Native), unchanged from today; talks to the Laravel API                           | —                    |
+| Desktop                  | Tauri 2 shell around the web app, unchanged from today                                        | —                    |
+| Tests                    | Pest (PHP), Go `testing`, Playwright (end to end and accessibility)                           | —                    |
+| Static checks            | Larastan (PHPStan level 8), Laravel Pint, `go vet` + `staticcheck`, ESLint, TypeScript strict | —                    |
+| CI                       | GitHub Actions                                                                                | —                    |
 
 ---
 
@@ -221,33 +222,33 @@ A user can belong to several workspaces. The **active workspace** travels with e
 
 Permissions live **in code** (`app/Domain/Tenancy/Permissions.php`), versioned and tested; not in the database.
 
-| Permission | Meaning |
-|---|---|
-| `tenant:read` / `tenant:update` | See / edit workspace settings |
-| `billing:manage` | Plans, checkout, payments |
-| `branch:manage`, `department:manage` | Organization structure |
-| `member:read` / `member:manage` | See / manage staff and invitations |
-| `chamber:read` / `chamber:manage`, `schedule:manage` | Chambers and schedules |
-| `patient:create` / `patient:read` / `patient:update` | Demographics only |
-| `clinical:read` / `clinical:write` | History, allergies, vitals, notes. **Also needs a care relationship** with the patient |
-| `appointment:read` / `appointment:create` / `appointment:manage` | Booking and front desk |
-| `appointment:consult` | Start consultation, complete (clinicians only) |
-| `report:read` | Reports and CSV export |
-| `prescription:read` / `prescription:write` | Clinical: doctors only, plus a care relationship |
-| `invoice:read`, `payment:record` | Accounts |
-| `sync:use` / `sync:manage` | Offline sync; review failed offline actions |
+| Permission                                                       | Meaning                                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `tenant:read` / `tenant:update`                                  | See / edit workspace settings                                                          |
+| `billing:manage`                                                 | Plans, checkout, payments                                                              |
+| `branch:manage`, `department:manage`                             | Organization structure                                                                 |
+| `member:read` / `member:manage`                                  | See / manage staff and invitations                                                     |
+| `chamber:read` / `chamber:manage`, `schedule:manage`             | Chambers and schedules                                                                 |
+| `patient:create` / `patient:read` / `patient:update`             | Demographics only                                                                      |
+| `clinical:read` / `clinical:write`                               | History, allergies, vitals, notes. **Also needs a care relationship** with the patient |
+| `appointment:read` / `appointment:create` / `appointment:manage` | Booking and front desk                                                                 |
+| `appointment:consult`                                            | Start consultation, complete (clinicians only)                                         |
+| `report:read`                                                    | Reports and CSV export                                                                 |
+| `prescription:read` / `prescription:write`                       | Clinical: doctors only, plus a care relationship                                       |
+| `invoice:read`, `payment:record`                                 | Accounts                                                                               |
+| `sync:use` / `sync:manage`                                       | Offline sync; review failed offline actions                                            |
 
 **Role → permissions:**
 
-| Role | Permissions |
-|---|---|
-| **Front desk set** (used below) | `tenant:read chamber:read member:read patient:create patient:read patient:update appointment:read appointment:create appointment:manage sync:use` |
-| `ORG_OWNER` | Org admin set + `billing:manage invoice:read` |
-| `ORG_ADMIN` | Front desk set + `tenant:update branch:manage department:manage member:manage chamber:manage schedule:manage report:read sync:manage` |
-| `RECEPTIONIST` (org or practice) | Front desk set |
-| `ACCOUNTANT` | `tenant:read invoice:read payment:record report:read` |
-| Org `DOCTOR` | `tenant:read chamber:read patient:read appointment:read appointment:consult clinical:read clinical:write report:read prescription:read prescription:write sync:use`. Sees **only their own** queue and patients |
-| `PRACTICE_OWNER` | Front desk set + `tenant:update member:manage chamber:manage schedule:manage report:read appointment:consult clinical:read clinical:write billing:manage invoice:read prescription:read prescription:write sync:manage` |
+| Role                             | Permissions                                                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Front desk set** (used below)  | `tenant:read chamber:read member:read patient:create patient:read patient:update appointment:read appointment:create appointment:manage sync:use`                                                                       |
+| `ORG_OWNER`                      | Org admin set + `billing:manage invoice:read`                                                                                                                                                                           |
+| `ORG_ADMIN`                      | Front desk set + `tenant:update branch:manage department:manage member:manage chamber:manage schedule:manage report:read sync:manage`                                                                                   |
+| `RECEPTIONIST` (org or practice) | Front desk set                                                                                                                                                                                                          |
+| `ACCOUNTANT`                     | `tenant:read invoice:read payment:record report:read`                                                                                                                                                                   |
+| Org `DOCTOR`                     | `tenant:read chamber:read patient:read appointment:read appointment:consult clinical:read clinical:write report:read prescription:read prescription:write sync:use`. Sees **only their own** queue and patients         |
+| `PRACTICE_OWNER`                 | Front desk set + `tenant:update member:manage chamber:manage schedule:manage report:read appointment:consult clinical:read clinical:write billing:manage invoice:read prescription:read prescription:write sync:manage` |
 
 No organization role other than `DOCTOR` gets any `clinical:*` or `prescription:*` permission.
 
@@ -281,7 +282,7 @@ CONSTRAINT chk_one_tenant CHECK ((organization_id IS NULL) <> (practice_doctor_i
 
 - A patient row belongs to one workspace. A patient **user** links to their rows through `patient_account_links`.
 - A doctor sees clinical data only with a **care relationship** (`care_relationships`: doctor + patient), created when they consult or prescribe.
-- **Shared history:** a patient can let one named doctor see their signed prescriptions, allergies and vitals held by *other* providers, through `patient_consents` (§12.7). This is the only path across workspaces. It runs in a dedicated, audited read service, never through normal queries.
+- **Shared history:** a patient can let one named doctor see their signed prescriptions, allergies and vitals held by _other_ providers, through `patient_consents` (§12.7). This is the only path across workspaces. It runs in a dedicated, audited read service, never through normal queries.
 
 ### 8.4 Proof
 
@@ -290,6 +291,7 @@ An **exhaustiveness test** lists every model with `organization_id`, `practice_d
 ### 8.5 MySQL or TiDB Cloud
 
 The current product chose **TiDB Cloud (MySQL mode, Singapore)** for DocFlow online. If you use TiDB:
+
 - **TiDB has no triggers.** Enforce immutability and the append-only audit log in model hooks and repository code (§13.4, §18.3), and keep the database triggers only on real MySQL (clinic servers, development).
 - Partial unique indexes are replaced by **stored generated columns plus UNIQUE** (§9.3), which TiDB supports.
 - Use `SELECT … FOR UPDATE` row locks, not `GET_LOCK()`.
@@ -411,12 +413,12 @@ Use the same pattern for "one draft version per prescription" and "one successfu
 
 ### 12.1 Booking paths
 
-| Path | Who | Rules |
-|---|---|---|
-| Online | Signed-in patient | Needs `online_booking_enabled`, within `max_advance_days`, before `booking_cutoff_minutes` |
-| Guest | Anyone with a phone | Needs `allow_guest_booking`; phone verified by SMS code; creates or matches a patient by phone |
-| Staff | Front desk | Any open session; can choose the patient |
-| Walk-in | Front desk at the chamber | Takes the next walk-in serial |
+| Path    | Who                       | Rules                                                                                          |
+| ------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| Online  | Signed-in patient         | Needs `online_booking_enabled`, within `max_advance_days`, before `booking_cutoff_minutes`     |
+| Guest   | Anyone with a phone       | Needs `allow_guest_booking`; phone verified by SMS code; creates or matches a patient by phone |
+| Staff   | Front desk                | Any open session; can choose the patient                                                       |
+| Walk-in | Front desk at the chamber | Takes the next walk-in serial                                                                  |
 
 ### 12.2 Capacity and serials
 
@@ -428,14 +430,14 @@ Use the same pattern for "one draft version per prescription" and "one successfu
 
 ### 12.3 Status machine
 
-| From | Allowed next |
-|---|---|
-| `PENDING` | `CONFIRMED`, `CANCELLED` |
-| `CONFIRMED` | `CHECKED_IN`, `CANCELLED`, `NO_SHOW` |
-| `CHECKED_IN` | `WAITING`, `IN_CONSULTATION`, `CANCELLED` |
-| `WAITING` | `IN_CONSULTATION`, `NO_SHOW`, `CANCELLED` |
-| `IN_CONSULTATION` | `COMPLETED` |
-| `COMPLETED`, `CANCELLED`, `NO_SHOW` | none |
+| From                                | Allowed next                              |
+| ----------------------------------- | ----------------------------------------- |
+| `PENDING`                           | `CONFIRMED`, `CANCELLED`                  |
+| `CONFIRMED`                         | `CHECKED_IN`, `CANCELLED`, `NO_SHOW`      |
+| `CHECKED_IN`                        | `WAITING`, `IN_CONSULTATION`, `CANCELLED` |
+| `WAITING`                           | `IN_CONSULTATION`, `NO_SHOW`, `CANCELLED` |
+| `IN_CONSULTATION`                   | `COMPLETED`                               |
+| `COMPLETED`, `CANCELLED`, `NO_SHOW` | none                                      |
 
 Only users with `appointment:consult` may move to `IN_CONSULTATION` or `COMPLETED`. Every change writes `appointment_status_history` (who, when, from, to, reason).
 
@@ -453,7 +455,7 @@ Search doctors by name, specialty, district and chamber, with **transparent rank
 
 ### 12.7 Consent-based shared history
 
-- The patient grants one named doctor access from the portal (*Sharing*), or at the chamber by reading out a **one-time code sent to their own phone**. The SMS names no doctor and no clinical detail.
+- The patient grants one named doctor access from the portal (_Sharing_), or at the chamber by reading out a **one-time code sent to their own phone**. The SMS names no doctor and no clinical detail.
 - Durations: 30 days, **6 months (default)**, 1 year, or until revoked. The patient can revoke at any time and is told in the app when a grant is made.
 - Scope: signed prescriptions, allergies and vitals. **Never** clinical notes.
 - Every read is audited.
@@ -469,6 +471,7 @@ Allergies (substance, reaction, severity `MILD`/`MODERATE`/`SEVERE`), vitals, me
 ### 13.1 Builder
 
 One screen, autosaving every ~1.2 seconds:
+
 - vitals: weight, blood pressure, pulse, temperature in the doctor's unit (°C or °F; stored as °C; out-of-range input blocks signing);
 - chief complaints, history, examination, diagnosis, investigations (with one-tap common lab tests from a catalogue of ~230), treatment plan, advice, follow-up date;
 - medicine lines (§13.2), templates (save and apply), prescription language (English or Bangla), pad choice, **Preview PDF**.
@@ -485,7 +488,8 @@ One screen, autosaving every ~1.2 seconds:
 
 ### 13.3 Sign-off
 
-Draft → **Review & sign** dialog (patient, diagnosis, every medicine line) → the doctor ticks *"I have reviewed this prescription and approve it with my electronic signature"* → **Finalize**. Signing fails, with a list of problems, if:
+Draft → **Review & sign** dialog (patient, diagnosis, every medicine line) → the doctor ticks _"I have reviewed this prescription and approve it with my electronic signature"_ → **Finalize**. Signing fails, with a list of problems, if:
+
 - there's no diagnosis or chief complaint;
 - there's no medicine, investigation or advice;
 - any medicine line lacks dose, frequency or duration;
@@ -493,6 +497,7 @@ Draft → **Review & sign** dialog (patient, diagnosis, every medicine line) →
 - an allergy warning hasn't been acknowledged with its own checkbox.
 
 On signing:
+
 - set the version `FINAL`, with signer, time and SHA-256 `content_hash`;
 - freeze the pad design, logo, signature and temperature unit into the version;
 - set the prescription `FINALIZED`;
@@ -520,18 +525,18 @@ On signing:
 
 ### 14.1 Sources
 
-| Source | What it gives | Licence |
-|---|---|---|
-| **DGDA register** (Bangladesh's drug authority, public): allopathic (~41,700), Unani, Ayurvedic, herbal, homeopathic, imported, approved generics, manufacturers, official prices | Brands, generics, strengths, forms, makers, DAR registration numbers | Public government data |
-| **MedEx-derived lists** | Extra brands, indications, clinical text (English and Bangla) | **No licence.** Used internally by the owner's decision; MedEx later blocked automated downloads with a CAPTCHA, which must not be worked around |
-| **US FDA labels** (openFDA, public domain) | Clinical text for generics MedEx doesn't cover, **one label per route** | Public domain; mark "US label: doses may differ in Bangladesh" |
-| Arogga and other retailers | — | **Not used.** Their terms forbid copying |
+| Source                                                                                                                                                                            | What it gives                                                           | Licence                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **DGDA register** (Bangladesh's drug authority, public): allopathic (~41,700), Unani, Ayurvedic, herbal, homeopathic, imported, approved generics, manufacturers, official prices | Brands, generics, strengths, forms, makers, DAR registration numbers    | Public government data                                                                                                                           |
+| **MedEx-derived lists**                                                                                                                                                           | Extra brands, indications, clinical text (English and Bangla)           | **No licence.** Used internally by the owner's decision; MedEx later blocked automated downloads with a CAPTCHA, which must not be worked around |
+| **US FDA labels** (openFDA, public domain)                                                                                                                                        | Clinical text for generics MedEx doesn't cover, **one label per route** | Public domain; mark "US label: doses may differ in Bangladesh"                                                                                   |
+| Arogga and other retailers                                                                                                                                                        | —                                                                       | **Not used.** Their terms forbid copying                                                                                                         |
 
 Build the master file with scripts in `data/medicines/` (never commit the data). Import into MySQL with an idempotent `php artisan medicines:import` keyed by `external_key` and DAR number: it adds, updates and deactivates, and never deletes.
 
 ### 14.2 Normalisation (shared by import, search and matching)
 
-- **Generic key:** split combinations on `+`, `,`, ` and `, `&`; drop trailing salt and hydrate words (hydrochloride, sodium, maleate, monohydrate…) unless the ingredient is itself a salt (magnesium sulphate); sort; join with `+`. "Amlodipine Besilate + Telmisartan" becomes `amlodipine+telmisartan`.
+- **Generic key:** split combinations on `+`, `,`, `and`, `&`; drop trailing salt and hydrate words (hydrochloride, sodium, maleate, monohydrate…) unless the ingredient is itself a salt (magnesium sulphate); sort; join with `+`. "Amlodipine Besilate + Telmisartan" becomes `amlodipine+telmisartan`.
 - **Strength key:** "500 mg" = "0.5 g"; "500 mcg" = "0.5 mg"; ".5" = "0.5"; "500 mg/vial" = "500 mg"; concentrations to mg per ml; combination parts in any order.
 - **Form family:** tablet, capsule, liquid, injection, eye, ear, nasal, inhalation, topical, rectal, vaginal, drops, with modified-release tablets kept apart.
 - **Brand key:** drop trailing form words, release suffixes and a number that repeats the strength ("Seclo 20" at 20 mg → `seclo`).
@@ -547,17 +552,17 @@ Build the master file with scripts in `data/medicines/` (never commit the data).
 - **Query parsing:** split `napa500` into `napa 500`. Form words (`tab`, `cap`, `syp`, `susp`, `inj`, `drop`, `oint`, `cream`, `gel`, `supp`, `inh`, `sachet`…) filter by form family, but only alongside other words. A form word that matches nothing is ignored. Numbers, with or without units, filter strengths; the last number being typed matches as a prefix ("seclo 4" finds 40 mg).
 - **Scoring** (higher wins):
 
-| Match | Score |
-|---|---|
-| Exact brand | 1000 |
-| Brand starts with the query | 800 |
-| Every word starts a brand word (first word first: 650, else 550) | 650 / 550 |
-| Exact generic / generic starts with query / every word starts a generic word | 500 / 470 / 420 |
-| Every word starts a brand or generic word | 380 |
-| Brand contains the query (3+ letters) | 300 |
-| Generic contains the query | 250 |
+| Match                                                                                                                                                                                                   | Score               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Exact brand                                                                                                                                                                                             | 1000                |
+| Brand starts with the query                                                                                                                                                                             | 800                 |
+| Every word starts a brand word (first word first: 650, else 550)                                                                                                                                        | 650 / 550           |
+| Exact generic / generic starts with query / every word starts a generic word                                                                                                                            | 500 / 470 / 420     |
+| Every word starts a brand or generic word                                                                                                                                                               | 380                 |
+| Brand contains the query (3+ letters)                                                                                                                                                                   | 300                 |
+| Generic contains the query                                                                                                                                                                              | 250                 |
 | One-word typo in the brand (Damerau-Levenshtein ≤1 for 4–6 letters, ≤2 for 7+), only when real matches don't fill the list, and only for entries sharing the first letter or with the first two swapped | 200 − 40 × distance |
-| Same, in the generic | 120 − 30 × distance |
+| Same, in the generic                                                                                                                                                                                    | 120 − 30 × distance |
 
 - **Add popularity:** `min(sources, 4) × 15 + min(doctors who prescribe or favour it, 20) × 4`.
 - **Ties:** shorter brand, then alphabetical, then form order (tablet, capsule, liquid, sachet, drops, injection, cream…), then lower strength.
@@ -586,15 +591,15 @@ Map each dosage form to a route family (Tablet → oral, IV Infusion → injecti
 
 ### 16.1 Plans (admin-editable; seed these)
 
-| Plan | Audience | Monthly | Yearly | Notes |
-|---|---|---|---|---|
-| Free | Practice | ৳0 | — | 1 chamber, no staff |
-| Starter | Practice | ৳499 | ৳4,990 | 14-day trial |
-| Professional | Practice | ৳999 | ৳9,990 | 3 chambers, 2 staff, 14-day trial |
-| Free | Organization | ৳0 | — | |
-| Basic | Organization | ৳1,999 | ৳19,990 | 14-day trial |
-| Business | Organization | ৳4,999 | ৳49,990 | 14-day trial |
-| Enterprise | Organization | custom | custom | arranged by the team |
+| Plan         | Audience     | Monthly | Yearly  | Notes                             |
+| ------------ | ------------ | ------- | ------- | --------------------------------- |
+| Free         | Practice     | ৳0      | —       | 1 chamber, no staff               |
+| Starter      | Practice     | ৳499    | ৳4,990  | 14-day trial                      |
+| Professional | Practice     | ৳999    | ৳9,990  | 3 chambers, 2 staff, 14-day trial |
+| Free         | Organization | ৳0      | —       |                                   |
+| Basic        | Organization | ৳1,999  | ৳19,990 | 14-day trial                      |
+| Business     | Organization | ৳4,999  | ৳49,990 | 14-day trial                      |
+| Enterprise   | Organization | custom  | custom  | arranged by the team              |
 
 Limits per plan: chambers, doctors, branches, staff seats, patient records, prescriptions per month, plus features (CSV export, online booking). One **`Entitlements`** service checks every limit and returns HTTP 402 with code `PLAN_LIMIT`.
 
@@ -610,31 +615,34 @@ Limits per plan: chambers, doctors, branches, staff seats, patient records, pres
 ### 16.3 Manual payments (launch)
 
 - **Admin → Settings → Manual payment details** (`system_settings.billing.manual`):
-  - bKash and Nagad: on/off, number, account type (personal "Send Money", agent "Cash In", merchant "Payment"), instructions;
-  - bank: bank name, account name, number, branch, routing number, instructions;
-  - cash: instructions.
+    - bKash and Nagad: on/off, number, account type (personal "Send Money", agent "Cash In", merchant "Payment"), instructions;
+    - bank: bank name, account name, number, branch, routing number, instructions;
+    - cash: instructions.
 
-  A method is offered only when it's on **and** its details are filled in. No numbers in code.
+    A method is offered only when it's on **and** its details are filled in. No numbers in code.
+
 - **Doctor:**
-  - chooses *Pay manually* and picks a method;
-  - sees the amount, the number or account and the invoice number to use as the reference, each with a copy button (the amount copies as digits only);
-  - enters the transaction ID (4–60 characters), optionally the number they sent from and a note.
+    - chooses _Pay manually_ and picks a method;
+    - sees the amount, the number or account and the invoice number to use as the reference, each with a copy button (the amount copies as digits only);
+    - enters the transaction ID (4–60 characters), optionally the number they sent from and a note.
 
-  This creates a `payments` row with `gateway = MANUAL`, `status = PENDING` and `gateway_ref = MANUAL:<METHOD>:<TRXID uppercased, spaces removed>`.
+    This creates a `payments` row with `gateway = MANUAL`, `status = PENDING` and `gateway_ref = MANUAL:<METHOD>:<TRXID uppercased, spaces removed>`.
+
 - **Rules:**
-  - the same transaction ID can't be submitted twice;
-  - only one waiting payment per invoice;
-  - the method must be currently offered;
-  - submissions are rate-limited;
-  - the invoice must belong to the workspace.
+    - the same transaction ID can't be submitted twice;
+    - only one waiting payment per invoice;
+    - the method must be currently offered;
+    - submissions are rate-limited;
+    - the invoice must belong to the workspace.
 - **Admin → Billing → To confirm** shows a count and, per payment, the doctor, contact, invoice, plan, amount, method, transaction ID, sender and note.
-  - **Confirm** applies the invoice exactly as a verified gateway payment would: the plan becomes active and the doctor is notified "Payment received". Confirming twice changes nothing.
-  - **Reject** needs a reason (5+ characters); the doctor is notified with it and can submit again.
+    - **Confirm** applies the invoice exactly as a verified gateway payment would: the plan becomes active and the doctor is notified "Payment received". Confirming twice changes nothing.
+    - **Reject** needs a reason (5+ characters); the doctor is notified with it and can submit again.
 - **Audit:** `payment.manual_submit`, `payment.manual_approve`, `payment.manual_reject`.
 
 ### 16.4 Gateways (later)
 
 Adapters for SSLCommerz, bKash and Nagad. Each implements initiate, verify (server-to-server; never trust the browser redirect), and refund where the gateway allows it.
+
 - Callbacks are idempotent, locked per payment and signature-checked.
 - Amount and currency must match.
 - A payment that arrives after its invoice closed is recorded for refund, not applied twice.
@@ -670,6 +678,7 @@ Numbered (`INV-YYYYMM-NNNNNN`), A4 PDF, listed on the billing page with status (
 ### 18.2 Emergency access ("break glass")
 
 An admin can open **read-only** access to one patient's record:
+
 - they find the patient by **exact** patient code or phone only;
 - they state a purpose of 20+ characters and a ticket reference;
 - access lasts at most 4 hours, enforced by a CHECK;
@@ -679,6 +688,7 @@ An admin can open **read-only** access to one patient's record:
 ### 18.3 Audit log
 
 Append-only:
+
 - **MySQL:** triggers reject `UPDATE` and `DELETE`, except the user foreign key set to null when an account is erased.
 - **TiDB:** the same rule in code, plus a database user without `UPDATE`/`DELETE` on `audit_logs` for the runtime connection.
 
@@ -701,13 +711,13 @@ Rural clinics lose internet often. Build in this order.
 
 ### 19.2 Clinic server (Laravel + MySQL + Go `clinic-agent` on a clinic PC)
 
-- The owner pairs a clinic PC with a one-time code (*Settings → Clinic servers*). The PC runs the same Laravel app in `APP_ROLE=edge` mode on its own MySQL.
+- The owner pairs a clinic PC with a one-time code (_Settings → Clinic servers_). The PC runs the same Laravel app in `APP_ROLE=edge` mode on its own MySQL.
 - Staff sign in there with their own passwords and keep doing front desk, patients and prescriptions with no internet.
 - `clinic-agent`:
-  - runs the app as a background service (Windows service, launchd, systemd);
-  - keeps the local outbox flowing to `/sync/commands` and pulls the change feed;
-  - forwards the audit log;
-  - takes **nightly encrypted backups** (keep 14), offers **one-click restore**, and shows status in a small window.
+    - runs the app as a background service (Windows service, launchd, systemd);
+    - keeps the local outbox flowing to `/sync/commands` and pulls the change feed;
+    - forwards the audit log;
+    - takes **nightly encrypted backups** (keep 14), offers **one-click restore**, and shows status in a small window.
 - Patient codes, serials, prescription numbers, QR codes and ids are identical in both places. Online-only actions (billing, admin) are refused on the clinic server with a clear message.
 - **MySQL on clinic PCs:** see the licence question in §26.
 
@@ -728,23 +738,23 @@ Server-rendered sign-in, small fonts (subset Bangla), gzip/brotli on API JSON, l
 
 - **Inertia + React + TypeScript**, Tailwind with **semantic colour tokens only** (background, foreground, primary, secondary, accent, success, warning, destructive), light and dark themes, shadcn/ui components. DocFlow's brand: deep teal-green primary; typefaces Instrument Sans and Noto Sans Bengali.
 - **Languages:**
-  - every string goes in `lang/en` and `lang/bn` with the same keys, and a CI check fails if one side is missing;
-  - the language switch in the header persists per user;
-  - dates and times show in Asia/Dhaka, with Bangla digits in Bangla;
-  - a native Bangla speaker must review the copy before launch.
+    - every string goes in `lang/en` and `lang/bn` with the same keys, and a CI check fails if one side is missing;
+    - the language switch in the header persists per user;
+    - dates and times show in Asia/Dhaka, with Bangla digits in Bangla;
+    - a native Bangla speaker must review the copy before launch.
 - **Screens:**
-  - **public:** home, find doctors, doctor and organization profiles, pricing, features, about, contact, FAQ, privacy, terms, prescription verify;
-  - **auth:** login, register, verify, forgot, reset, invitation, MFA;
-  - **dashboard:** overview, appointments, front desk, offline desk, patients, prescriptions, templates, pad settings, chambers and schedules, staff, reports, billing, doctor profile, settings, notifications;
-  - **patient:** my appointments, my prescriptions, sharing;
-  - **admin:** see §18.
+    - **public:** home, find doctors, doctor and organization profiles, pricing, features, about, contact, FAQ, privacy, terms, prescription verify;
+    - **auth:** login, register, verify, forgot, reset, invitation, MFA;
+    - **dashboard:** overview, appointments, front desk, offline desk, patients, prescriptions, templates, pad settings, chambers and schedules, staff, reports, billing, doctor profile, settings, notifications;
+    - **patient:** my appointments, my prescriptions, sharing;
+    - **admin:** see §18.
 - **States:** every list has loading skeletons, an empty state and an error state with retry.
 - **Accessibility (WCAG 2.1 AA):**
-  - labels on every control, including switches;
-  - 44 px touch targets, visible focus, colour contrast;
-  - keyboard paths for the medicine search and queue;
-  - an axe check in Playwright on every main page;
-  - no horizontal overflow at 360 px.
+    - labels on every control, including switches;
+    - 44 px touch targets, visible focus, colour contrast;
+    - keyboard paths for the medicine search and queue;
+    - an axe check in Playwright on every main page;
+    - no horizontal overflow at 360 px.
 - **Mobile and desktop apps** use the same API. The desktop shell lets the user pick DocFlow online, a clinic server or another address. It allows plain http only on the clinic network and gives web pages no native powers.
 
 ---
@@ -753,19 +763,19 @@ Server-rendered sign-in, small fonts (subset Bangla), gzip/brotli on API JSON, l
 
 Work phase by phase. At the end of each phase, run all checks and tests, update `docs/STATUS.md` and `docs/CHECKLIST.md`, and commit (no AI attribution).
 
-| Phase | Build | Done when |
-|---|---|---|
-| **0 Setup** | Repository, Laravel app, Go module skeletons, MySQL 8.4 and Redis locally, CI running lint, static analysis and tests | `php artisan test`, `go test ./...` and the Playwright smoke test pass in CI |
-| **1 Foundation** | Domain layout, UUID v7, UTC time, tenancy scope and middleware, permissions matrix, error envelope, i18n en/bn, app shell, design tokens | The tenancy exhaustiveness test and permission-matrix test pass; the UI loads in EN and BN |
-| **2 Auth** | Register, login, lockout, OTP, sessions, refresh rotation with reuse detection, MFA, password flows, invitations, Sanctum tokens | Feature tests for every flow; a cross-tenant access attempt returns 404 |
-| **3 Doctors and organizations** | Profiles, verification, chambers, schedules with overlap guard, holidays, leave, organizations, branches, departments, staff, roles | A doctor and an organization can set up fully; the last-owner rule is tested |
-| **4 Patients and booking** | Directory, booking engine (all paths, serials, slots, locking, cut-offs), status machine, portal, waiting list, front desk, notifications, reminders, reports | A concurrency test of 50 parallel bookings gives no duplicate serials; a Playwright flow covers patient books → front desk checks in → doctor completes |
-| **5 Prescriptions** | Builder, medicine lines, templates, allergy warnings, sign-off, immutability (triggers and hooks), amend, void, pads, `pdf-svc`, QR verify, sharing, consent-based history | Tests prove a signed version can't change at the database or app level; the PDF renders in EN and BN; a crashed Chromium recovers |
-| **6 Medicines** | Import scripts and command, normaliser in Go and PHP with shared vectors, `search-svc`, learning usage, drug-info panel by route | Shared vectors pass in both languages; p95 under 30 ms on 80,000 products; a tablet never gets an injection label |
-| **7 Billing** | Plans, entitlements, lifecycle job, invoices, **manual payments**, admin confirm/reject, (gateways behind flags) | The end-to-end manual flow test passes; no expiry while a payment waits; duplicate transaction IDs refused |
-| **8 Admin** | Overview, analytics, management screens, templates, settings, audit viewer, exports, break-glass | Admin feature tests; audit log rows can't be changed |
-| **9 Offline** | Change feed, sync commands, serial blocks, clinic server mode, `clinic-agent`, offline desk | Pair, go offline, sign a prescription, reconnect: identical records in both places |
-| **10 Production readiness** | Security review, rate limits, headers and CSP, monitoring, backups and a restore drill, performance budgets, accessibility audit, UAT | All checks green; the restore drill passes; staging is live |
+| Phase                           | Build                                                                                                                                                                      | Done when                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0 Setup**                     | Repository, Laravel app, Go module skeletons, MySQL 8.4 and Redis locally, CI running lint, static analysis and tests                                                      | `php artisan test`, `go test ./...` and the Playwright smoke test pass in CI                                                                            |
+| **1 Foundation**                | Domain layout, UUID v7, UTC time, tenancy scope and middleware, permissions matrix, error envelope, i18n en/bn, app shell, design tokens                                   | The tenancy exhaustiveness test and permission-matrix test pass; the UI loads in EN and BN                                                              |
+| **2 Auth**                      | Register, login, lockout, OTP, sessions, refresh rotation with reuse detection, MFA, password flows, invitations, Sanctum tokens                                           | Feature tests for every flow; a cross-tenant access attempt returns 404                                                                                 |
+| **3 Doctors and organizations** | Profiles, verification, chambers, schedules with overlap guard, holidays, leave, organizations, branches, departments, staff, roles                                        | A doctor and an organization can set up fully; the last-owner rule is tested                                                                            |
+| **4 Patients and booking**      | Directory, booking engine (all paths, serials, slots, locking, cut-offs), status machine, portal, waiting list, front desk, notifications, reminders, reports              | A concurrency test of 50 parallel bookings gives no duplicate serials; a Playwright flow covers patient books → front desk checks in → doctor completes |
+| **5 Prescriptions**             | Builder, medicine lines, templates, allergy warnings, sign-off, immutability (triggers and hooks), amend, void, pads, `pdf-svc`, QR verify, sharing, consent-based history | Tests prove a signed version can't change at the database or app level; the PDF renders in EN and BN; a crashed Chromium recovers                       |
+| **6 Medicines**                 | Import scripts and command, normaliser in Go and PHP with shared vectors, `search-svc`, learning usage, drug-info panel by route                                           | Shared vectors pass in both languages; p95 under 30 ms on 80,000 products; a tablet never gets an injection label                                       |
+| **7 Billing**                   | Plans, entitlements, lifecycle job, invoices, **manual payments**, admin confirm/reject, (gateways behind flags)                                                           | The end-to-end manual flow test passes; no expiry while a payment waits; duplicate transaction IDs refused                                              |
+| **8 Admin**                     | Overview, analytics, management screens, templates, settings, audit viewer, exports, break-glass                                                                           | Admin feature tests; audit log rows can't be changed                                                                                                    |
+| **9 Offline**                   | Change feed, sync commands, serial blocks, clinic server mode, `clinic-agent`, offline desk                                                                                | Pair, go offline, sign a prescription, reconnect: identical records in both places                                                                      |
+| **10 Production readiness**     | Security review, rate limits, headers and CSP, monitoring, backups and a restore drill, performance budgets, accessibility audit, UAT                                      | All checks green; the restore drill passes; staging is live                                                                                             |
 
 ---
 
@@ -800,15 +810,16 @@ Work phase by phase. At the end of each phase, run all checks and tests, update 
 
 ## 24. Testing
 
-| Layer | Tool | What |
-|---|---|---|
-| PHP unit | Pest | Permissions matrix, status machine, normaliser vectors, rx line format, money, time zones |
-| PHP feature | Pest + MySQL test database (migrate once, truncate between tests) | Every endpoint, every permission, cross-tenant attempts per table, booking concurrency, immutability, billing lifecycle, manual payments, sync |
-| Go | `go test`, benchmarks | Search scoring and vectors, p95 latency on 80,000 rows, PDF crash recovery, clinic-agent backup and restore |
-| End to end | Playwright | Booking flow, prescription flow (write, sign, share, verify), billing flow, offline desk, admin console, axe accessibility on main pages, 360 px overflow |
-| Load | k6 | Booking burst, search at 50 requests/s per doctor |
+| Layer       | Tool                                                              | What                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PHP unit    | Pest                                                              | Permissions matrix, status machine, normaliser vectors, rx line format, money, time zones                                                                 |
+| PHP feature | Pest + MySQL test database (migrate once, truncate between tests) | Every endpoint, every permission, cross-tenant attempts per table, booking concurrency, immutability, billing lifecycle, manual payments, sync            |
+| Go          | `go test`, benchmarks                                             | Search scoring and vectors, p95 latency on 80,000 rows, PDF crash recovery, clinic-agent backup and restore                                               |
+| End to end  | Playwright                                                        | Booking flow, prescription flow (write, sign, share, verify), billing flow, offline desk, admin console, axe accessibility on main pages, 360 px overflow |
+| Load        | k6                                                                | Booking burst, search at 50 requests/s per doctor                                                                                                         |
 
 Rules:
+
 - Never run destructive commands on a shared database.
 - Tests use their own database.
 - Seeds hold demo data only.
@@ -833,12 +844,13 @@ Rules:
 The product owner must decide these before or during the build:
 
 1. **MySQL on clinic PCs.** MySQL Community Server is **GPL**. Bundling it inside DocFlow's clinic-server installer means meeting the GPL for what is distributed. Options:
-   - have the installer download and install the official MySQL package separately;
-   - get a commercial MySQL licence;
-   - use **SQLite** for the clinic server only (one file, public domain), with the same Laravel code;
-   - keep PostgreSQL on clinic PCs (what the current product does).
+    - have the installer download and install the official MySQL package separately;
+    - get a commercial MySQL licence;
+    - use **SQLite** for the clinic server only (one file, public domain), with the same Laravel code;
+    - keep PostgreSQL on clinic PCs (what the current product does).
 
-   Get legal advice.
+    Get legal advice.
+
 2. **MySQL or TiDB Cloud online.** The current product chose TiDB (Singapore). Plain managed MySQL is simpler (triggers work). Decide before Phase 1.
 3. **Hosting provider** for Singapore, and whether the web app sits on the same platform.
 4. **SMS and email providers**, and the bKash, Nagad and bank details for manual payments.
@@ -849,18 +861,18 @@ The product owner must decide these before or during the build:
 
 ## 27. Glossary
 
-| Term | Meaning |
-|---|---|
-| Chamber | A place where a doctor sees patients (private chamber, clinic, hospital, diagnostic centre) |
-| Serial | A patient's queue number in a session |
-| Session | One schedule on one date |
-| Workspace / tenant | An organization or a doctor's practice; every record belongs to exactly one |
-| Care relationship | A doctor has treated this patient; it allows clinical reads |
-| DAR | DGDA's drug registration number |
-| Generic key | Normalised active ingredients, e.g. `amlodipine+telmisartan` |
-| Monograph | Clinical reference text for a generic (and route) |
-| Pad | A doctor's printed prescription design |
-| Break glass | Time-limited, audited emergency access by a DocFlow admin |
-| Clinic server | DocFlow running on a clinic PC so the clinic works without internet |
-| Offline desk | The browser's own offline mode for front desk and prescribing |
-| Grace period | Days after a missed payment when a plan still works |
+| Term               | Meaning                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| Chamber            | A place where a doctor sees patients (private chamber, clinic, hospital, diagnostic centre) |
+| Serial             | A patient's queue number in a session                                                       |
+| Session            | One schedule on one date                                                                    |
+| Workspace / tenant | An organization or a doctor's practice; every record belongs to exactly one                 |
+| Care relationship  | A doctor has treated this patient; it allows clinical reads                                 |
+| DAR                | DGDA's drug registration number                                                             |
+| Generic key        | Normalised active ingredients, e.g. `amlodipine+telmisartan`                                |
+| Monograph          | Clinical reference text for a generic (and route)                                           |
+| Pad                | A doctor's printed prescription design                                                      |
+| Break glass        | Time-limited, audited emergency access by a DocFlow admin                                   |
+| Clinic server      | DocFlow running on a clinic PC so the clinic works without internet                         |
+| Offline desk       | The browser's own offline mode for front desk and prescribing                               |
+| Grace period       | Days after a missed payment when a plan still works                                         |

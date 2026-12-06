@@ -52,15 +52,16 @@ The owner's first stated wish was a "doc upload flow". In the spec that is docto
 3. **Fresh PHP Laravel starter kit at its own folder root (picked).** The owner created `docflow-laravel-php` and chose it. Laravel sits at the repo root instead of `app-laravel/`. Go services will live in a sibling `services/` folder inside this repo when Phase 5/6 starts.
 
 Database:
+
 - **MySQL 8.4** (the spec's choice; needs generated-column tricks, app-only tenant isolation, GPL issue on clinic PCs), **TiDB Cloud** (no triggers), **PostgreSQL (picked by owner as the target)**: row-level security, partial unique indexes, `EXCLUDE` constraints, sequences, `pg_trgm`, permissive licence for clinic PCs. **SQLite now (picked by owner)** until the switch.
 
 ## Decisions (as decided)
 
-| Topic | Decision | By |
-|---|---|---|
-| Stack | PHP Laravel 13 starter kit in `docflow-laravel-php` | Owner |
-| Database | SQLite for now, PostgreSQL as the target (replaces MySQL/TiDB) | Owner |
-| Scope of this chunk | Phases 0 + 1 | Claude's call, owner can override |
+| Topic               | Decision                                                       | By                                |
+| ------------------- | -------------------------------------------------------------- | --------------------------------- |
+| Stack               | PHP Laravel 13 starter kit in `docflow-laravel-php`            | Owner                             |
+| Database            | SQLite for now, PostgreSQL as the target (replaces MySQL/TiDB) | Owner                             |
+| Scope of this chunk | Phases 0 + 1                                                   | Claude's call, owner can override |
 
 ## Design
 
@@ -105,9 +106,9 @@ Database:
 - `App\Domain\Tenancy\Workspace` value object: `org:<uuid>` / `practice:<uuid>` parse + format.
 - `TenantContext` (scoped singleton): workspace, role, permissions for the current user.
 - `ResolveTenant` middleware: reads `X-Tenant` (API), `df_tenant` cookie (web), `?tenant=` only on routes flagged for PDF links. Checks membership; no membership via `X-Tenant` or `?tenant=` → 404 (do not reveal existence). No header/cookie and user has exactly one workspace → use it; several → leave unset and let the UI ask.
-- *Claude's call:* a stale `df_tenant` cookie (user no longer a member) is cleared quietly and the request falls back to the one-workspace / picker rule. Returns nothing about the old workspace, and avoids a removed staff member hitting 404 on every page.
-- *Claude's call:* no bypass for platform roles. `SUPER_ADMIN` gets tenant data only through `Tenancy::system()` (spec §8.2, §18), and the admin console is Phase 8. `ResolveTenant` and `perm:` are membership-only.
-- *Claude's call:* a practice workspace exists for a user only through a `practice_members` row (the practice id is the doctor profile id, spec §6.2). Owning a `doctor_profiles` row alone does not create one; an org-only doctor has no practice. Phase 3 setup creates profile + `PRACTICE_OWNER` row together.
+- _Claude's call:_ a stale `df_tenant` cookie (user no longer a member) is cleared quietly and the request falls back to the one-workspace / picker rule. Returns nothing about the old workspace, and avoids a removed staff member hitting 404 on every page.
+- _Claude's call:_ no bypass for platform roles. `SUPER_ADMIN` gets tenant data only through `Tenancy::system()` (spec §8.2, §18), and the admin console is Phase 8. `ResolveTenant` and `perm:` are membership-only.
+- _Claude's call:_ a practice workspace exists for a user only through a `practice_members` row (the practice id is the doctor profile id, spec §6.2). Owning a `doctor_profiles` row alone does not create one; an org-only doctor has no practice. Phase 3 setup creates profile + `PRACTICE_OWNER` row together.
 
 ### Users with zero or several workspaces (Claude's call)
 
