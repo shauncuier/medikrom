@@ -1,14 +1,34 @@
 #!/usr/bin/env bash
-# Engine-specific / raw SQL may only live in app/Support/Database/.
+# Raw SQL and tenant-scope escape hatches may only live in the allow-listed paths below.
+# Usage: check-raw-sql.sh [dir]   (default: app/; a dir is for the script's own self-test)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-matches=$(grep -rnE 'DB::(select|statement|raw|unprepared)|->(selectRaw|whereRaw|orderByRaw)\(' app/ | grep -v '^app/Support/Database/' || true)
+target="${1:-app/}"
+target="${target%/}/"
 
-if [[ -n "$matches" ]]; then
-    echo "Raw SQL outside app/Support/Database/:"
-    echo "$matches"
+pattern='DB::(select|selectOne|statement|raw|unprepared|table|insert|update|delete|scalar|affectingStatement)\('
+pattern+='|->(selectRaw|whereRaw|orWhereRaw|orderByRaw|havingRaw|orHavingRaw|groupByRaw|toBase|getQuery)\('
+
+# app/Support/Database/: the one home for engine-specific SQL.
+# TenantBuilder.php: confines writes itself, so it must reach the base query builder.
+allowed="^(${target}Support/Database/|${target}Domain/Tenancy/TenantBuilder\.php:)"
+
+status=0
+matches=$(grep -rnE "$pattern" "$target") || status=$?
+
+# grep: 0 = matches, 1 = none, anything else = it failed.
+if [[ $status -gt 1 ]]; then
+    echo "check-raw-sql: grep failed with exit $status" >&2
+    exit "$status"
+fi
+
+violations=$(printf '%s\n' "$matches" | grep -vE "$allowed" | grep -v '^$' || true)
+
+if [[ -n "$violations" ]]; then
+    echo "Raw SQL or tenant-scope bypass outside the allow-list:"
+    echo "$violations"
     exit 1
 fi
 

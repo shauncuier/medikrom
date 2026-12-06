@@ -1,0 +1,68 @@
+<?php
+
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
+
+function runRawSqlCheck(?string $dir = null): Process
+{
+    $process = new Process(array_filter(['bash', dirname(__DIR__, 2).'/scripts/check-raw-sql.sh', $dir]));
+    $process->run();
+
+    return $process;
+}
+
+beforeEach(function () {
+    $this->dir = sys_get_temp_dir().'/raw-sql-'.Str::random(8);
+    mkdir($this->dir.'/Support/Database', recursive: true);
+    mkdir($this->dir.'/Domain/Tenancy', recursive: true);
+    file_put_contents($this->dir.'/Clean.php', '<?php $users = User::query()->where("a", 1)->get();');
+});
+
+afterEach(fn () => (new Filesystem)->deleteDirectory($this->dir));
+
+it('passes on the application tree', function () {
+    $process = runRawSqlCheck();
+
+    expect($process->getExitCode())->toBe(0, $process->getOutput());
+});
+
+it('flags raw sql and tenant bypasses outside the allow-list', function (string $code) {
+    file_put_contents($this->dir.'/Leaky.php', "<?php {$code}");
+
+    $process = runRawSqlCheck($this->dir);
+
+    expect($process->getExitCode())->toBe(1)
+        ->and($process->getOutput())->toContain('Leaky.php');
+})->with([
+    'DB::table(\'patients\')->get();',
+    'DB::insert(\'insert into x values (1)\');',
+    'DB::update(\'update x set a = 1\');',
+    'DB::delete(\'delete from x\');',
+    'DB::scalar(\'select 1\');',
+    'DB::affectingStatement(\'update x set a = 1\');',
+    'DB::select(\'select 1\');',
+    'DB::raw(\'1\');',
+    '$q->havingRaw(\'count(*) > 1\');',
+    '$q->groupByRaw(\'a\');',
+    '$q->whereRaw(\'1 = 1\');',
+    'Patient::query()->toBase()->get();',
+    'Patient::query()->getQuery()->delete();',
+]);
+
+it('allows the engine helper and the tenant builder only', function () {
+    file_put_contents($this->dir.'/Support/Database/Guards.php', '<?php DB::statement("select 1");');
+    file_put_contents($this->dir.'/Domain/Tenancy/TenantBuilder.php', '<?php $this->toBase()->insert([]);');
+
+    expect(runRawSqlCheck($this->dir)->getExitCode())->toBe(0);
+
+    file_put_contents($this->dir.'/Domain/Tenancy/Other.php', '<?php $this->toBase()->insert([]);');
+
+    expect(runRawSqlCheck($this->dir)->getExitCode())->toBe(1);
+});
+
+it('fails instead of passing when grep itself fails', function () {
+    $process = runRawSqlCheck($this->dir.'/missing');
+
+    expect($process->getExitCode())->toBeGreaterThan(1);
+});

@@ -120,8 +120,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
                 $member->role,
             ));
 
-        return $organizations->toBase()
-            ->merge($practices)
+        return collect([...$organizations, ...$practices])
             ->sortBy(fn (WorkspaceMembership $membership) => $membership->name, SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
     }
