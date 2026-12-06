@@ -10,7 +10,12 @@ export default function AppLogo() {
 
     return (
         <>
-            <AppLogoIcon size="lg" className="size-8 shrink-0" />
+            <span className="flex shrink-0 group-data-[collapsible=icon]:hidden">
+                <AppLogoIcon size="lg" className="size-8" />
+            </span>
+            <span className="hidden shrink-0 group-data-[collapsible=icon]:flex">
+                <AppLogoIcon size="sm" className="size-4" />
+            </span>
             <div className="ml-1 grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-bold">{t('brand.name')}</span>
                 {locale === 'bn' && (

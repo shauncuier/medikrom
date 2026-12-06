@@ -36,3 +36,17 @@ test('the wordmark is real text in both languages', function () {
 
     expect(file_get_contents(resource_path('js/components/app-logo.tsx')))->toContain("t('brand.name')");
 });
+
+test('logo links in the auth layouts have an accessible name', function (string $layout) {
+    $source = file_get_contents(resource_path('js/layouts/auth/'.$layout));
+
+    expect(substr_count($source, "sr-only\">{t('brand.name')}"))->toBeGreaterThanOrEqual(1)
+        ->and($source)->not->toContain('{name}');
+})->with(['auth-card-layout.tsx', 'auth-split-layout.tsx']);
+
+test('the sidebar logo mark is not a direct child of the menu button', function () {
+    $source = file_get_contents(resource_path('js/components/app-logo.tsx'));
+
+    expect($source)->toContain('group-data-[collapsible=icon]:hidden')
+        ->and($source)->toContain('size="sm"');
+});

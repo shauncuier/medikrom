@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useT } from '@/lib/i18n';
 import { home } from '@/routes';
@@ -9,7 +9,6 @@ export default function AuthSplitLayout({
     title,
     description,
 }: AuthLayoutProps) {
-    const { name } = usePage().props;
     const t = useT();
 
     return (
@@ -20,8 +19,11 @@ export default function AuthSplitLayout({
                     href={home()}
                     className="relative z-20 flex items-center text-lg font-medium"
                 >
-                    <AppLogoIcon size="lg" className="mr-2 size-8" />
-                    {name}
+                    <AppLogoIcon
+                        size="lg"
+                        className="mr-2 size-8 ring-1 ring-white/20"
+                    />
+                    {t('brand.name')}
                 </Link>
             </div>
             <div className="w-full lg:p-8">
@@ -31,6 +33,7 @@ export default function AuthSplitLayout({
                         className="relative z-20 flex items-center justify-center lg:hidden"
                     >
                         <AppLogoIcon size="lg" className="size-10 sm:size-12" />
+                        <span className="sr-only">{t('brand.name')}</span>
                     </Link>
                     <div className="flex flex-col items-start gap-2 text-left sm:items-center sm:text-center">
                         <h1 className="text-xl font-medium">

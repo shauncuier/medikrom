@@ -30,6 +30,7 @@ export default function AuthCardLayout({
                     className="flex items-center gap-2 self-center font-medium"
                 >
                     <AppLogoIcon size="lg" className="size-9" />
+                    <span className="sr-only">{t('brand.name')}</span>
                 </Link>
 
                 <div className="flex flex-col gap-6">
