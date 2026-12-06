@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Append-only platform log. Deliberately not BelongsToTenant: rows may belong to no workspace,
  * so read it only through Tenancy::system(). created_at is fillable only for tests and backfills;
- * Audit::record (Task 3) is the only intended writer.
+ * Audit::record is the only intended writer.
  *
  * @property string $id
  * @property AuditAction $action
@@ -100,7 +100,7 @@ class AuditLog extends Model
      */
     public function scopeLatestFirst(Builder $query): Builder
     {
-        // UUID v7 ids sort by creation time, which orders rows sharing a timestamp.
+        // The id is only a tie-break: UUID v7 is not monotonic within a millisecond, and created_at has second precision.
         return $query->orderByDesc('created_at')->orderByDesc('id');
     }
 

@@ -98,9 +98,9 @@ it('reads through scopes, newest first', function () {
     $other = makeLog(['organization_id' => (string) fake()->uuid(), 'created_at' => now()->subDay()]);
 
     Tenancy::system(function () use ($user, $workspace, $old, $new, $other) {
-        // Entering system mode wrote its own tenancy.system row; the scopes under test ignore it.
-        $entry = AuditLog::query()->latestFirst()->value('id');
-        $ids = fn ($query) => $query->pluck('id')->reject(fn ($id) => $id === $entry)->values()->all();
+        // Entering system mode wrote its own tenancy.system row; keep only the rows this test made.
+        $mine = [$old->id, $new->id, $other->id];
+        $ids = fn ($query) => $query->pluck('id')->filter(fn ($id) => in_array($id, $mine, true))->values()->all();
 
         expect($ids(AuditLog::query()->latestFirst()))->toBe([$new->id, $other->id, $old->id])
             ->and($ids(AuditLog::forAction(AuditAction::TenancySystem)))->toBe([$new->id])

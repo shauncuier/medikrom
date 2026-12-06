@@ -2,6 +2,9 @@
 
 namespace App\Domain\Audit;
 
+/**
+ * Never rename or remove a case: immutable rows reference these values.
+ */
 enum AuditAction: string
 {
     case TenancySystem = 'tenancy.system';

@@ -36,13 +36,21 @@ final class Tenancy
 
         foreach ($frames as $frame) {
             if (isset($frame['class']) && $frame['class'] !== self::class) {
-                return self::allowed($frame['class'].'::'.$frame['function']);
+                return self::allowed(self::className($frame['class']).'::'.$frame['function']);
             }
         }
 
         $origin = $frames[1] ?? [];
 
         return self::allowed(basename($origin['file'] ?? 'unknown').':'.($origin['line'] ?? 0));
+    }
+
+    /** Anonymous class names embed a filesystem path after "@anonymous"; cut it off; "@" is not an allowed metadata character, so it becomes "-anonymous". */
+    private static function className(string $class): string
+    {
+        $position = strpos($class, '@anonymous');
+
+        return $position === false ? $class : class_basename(substr($class, 0, $position)).'-anonymous';
     }
 
     /** Audit metadata allows identifiers only: drop closure braces and similar, keep the tail if too long. */

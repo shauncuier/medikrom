@@ -169,3 +169,19 @@ it('stores no ip hash for console and queue runs, but keeps it under tests', fun
     expect(app()->runningInConsole())->toBeTrue()
         ->and(Audit::record(AuditAction::TenancySystem)->ip_hash)->toBeNull();
 });
+
+it('records an anonymous class caller without a filesystem path', function () {
+    $caller = new class
+    {
+        public function go(): void
+        {
+            Tenancy::system(fn () => null);
+        }
+    };
+    $caller->go();
+
+    $recorded = auditRows(AuditAction::TenancySystem)[0]->metadata['caller'];
+
+    expect($recorded)->toBe('class-anonymous::go')
+        ->and($recorded)->not->toContain('/');
+});

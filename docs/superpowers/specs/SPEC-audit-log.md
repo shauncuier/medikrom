@@ -115,6 +115,11 @@ Pest feature tests on in-memory SQLite:
 - Retention/archiving → needs owner's data-retention decision (spec §26.6).
 - Separate DB user without UPDATE/DELETE rights → production setup (spec §23, Phase 10).
 - Auditing each read of shared history / break-glass → those modules call `Audit::record()` when built.
+- Read-only in system mode is not enforced yet; the single-writer grep also blocks reads outside `app/Domain/Audit`. With `admin-console`: enforce system-mode reads and split the grep into write-only patterns.
+- `security.cross_tenant_denied` can be generated at will by a signed-in user with random well-formed `X-Tenant` values → rate limit or collapse repeats later.
+- Retention needs a migration that drops and re-applies the append-only guard.
+- If Octane is adopted, revisit the `runningInConsole()` ip rule.
+- `entity_type` uses a `class_basename` fallback → adopt `Relation::enforceMorphMap` before domain modules pass entities.
 
 ## Decisions on open questions (owner approved the spec without choosing; Claude's recommendations apply)
 

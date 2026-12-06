@@ -38,6 +38,13 @@ Renamed to Medikrom (মেডিক্রম): config, mail and logging fallbac
 - `/dev/components` strings live in `lang/{en,bn}/dev.php` and reach only that page (`strings` prop), never the shared `translations`.
 - `<html lang>` follows in-app language switches via Inertia `success`/`navigate` events (`resources/js/app.tsx`); the blade view sets it only on full page loads.
 - Text inputs are 16 px at every width (unlayered rule in `app.css` plus `text-base` on Input/Select) so iOS never zooms; the type scale still uses `text-sm` elsewhere.
+- Audit follow-ups:
+    - Reads are not yet restricted to system mode, and the single-writer grep blocks reads outside `app/Domain/Audit` too. When `admin-console` arrives: enforce system-mode reads and split the grep into write-only patterns.
+    - `security.cross_tenant_denied` can be generated at will by a signed-in user sending random well-formed `X-Tenant` values; add rate limiting or collapse repeats later.
+    - Retention needs a migration that drops and re-applies the append-only guard.
+    - If Octane is adopted, revisit the `runningInConsole()` ip rule in `Audit::record`.
+    - `entity_type` falls back to `class_basename`; adopt `Relation::enforceMorphMap` before domain modules pass entities to `Audit::record`.
+    - `audit_logs.created_at` has second precision; `latestFirst` ties fall back to the UUID v7 id, which is not monotonic within a millisecond.
 
 ## Verification
 

@@ -107,7 +107,21 @@ it('drops bad metadata keys in production, logs key names only, and still writes
     expect($log->fresh()->metadata)->toBe(['to' => 'org:x']);
     Log::shouldHaveReceived('warning')->once()->with('audit.metadata_rejected', [
         'action' => 'workspace.switch',
+        'count' => 1,
         'keys' => ['note'],
+    ]);
+});
+
+it('does not log rejected keys that are not identifier-shaped', function () {
+    app()->detectEnvironment(fn () => 'production');
+    Log::spy();
+
+    Audit::record(AuditAction::WorkspaceSwitch, null, ['Dr Rahman' => 1, 'ok_key' => 'x y z', 'to' => 'org:x']);
+
+    Log::shouldHaveReceived('warning')->once()->with('audit.metadata_rejected', [
+        'action' => 'workspace.switch',
+        'count' => 2,
+        'keys' => ['ok_key'],
     ]);
 });
 
@@ -121,6 +135,7 @@ it('keeps only the first allowed keys when the metadata has too many in producti
     expect($log->fresh()->metadata)->toHaveCount(20);
     Log::shouldHaveReceived('warning')->once()->with('audit.metadata_rejected', [
         'action' => 'workspace.switch',
+        'count' => 1,
         'keys' => ['key_'.str_repeat('a', 21)],
     ]);
 });
@@ -134,6 +149,7 @@ it('accepts an all-digit uuid-shaped value', function () {
 function referencesAuditLogOutsideAuditDomain(iterable $files): array
 {
     return collect($files)
+        ->reject(fn ($file) => str_ends_with($file->getRealPath(), '_create_audit_logs_table.php'))
         ->reject(fn ($file) => str_starts_with($file->getRealPath(), app_path('Domain/Audit').DIRECTORY_SEPARATOR))
         ->filter(fn ($file) => preg_match('/\bAuditLog\b|audit_logs/', $file->getContents()) === 1)
         ->map(fn ($file) => $file->getRelativePathname())
@@ -141,8 +157,12 @@ function referencesAuditLogOutsideAuditDomain(iterable $files): array
         ->all();
 }
 
-it('is the only writer of audit rows in app code', function () {
-    expect(referencesAuditLogOutsideAuditDomain(File::allFiles(app_path())))->toBe([]);
+it('is the only writer of audit rows in app, database and routes code', function () {
+    $files = collect([app_path(), database_path(), base_path('routes')])
+        ->flatMap(fn ($dir) => File::allFiles($dir))
+        ->reject(fn ($file) => str_ends_with($file->getFilename(), '.sqlite'));
+
+    expect(referencesAuditLogOutsideAuditDomain($files))->toBe([]);
 });
 
 it('catches sample violations in the single-writer rule', function (string $code) {
@@ -161,3 +181,34 @@ it('catches sample violations in the single-writer rule', function (string $code
     'new model' => '$x = new \\App\\Domain\\Audit\\AuditLog();',
     'query builder' => 'DB::table("audit_logs")->insert([]);',
 ]);
+
+it('uses an explicit actor without a login', function () {
+    $user = User::factory()->create();
+
+    $log = Audit::record(AuditAction::WorkspaceSwitch, actor: $user);
+
+    expect($log->fresh()->actor_user_id)->toBe($user->id);
+});
+
+it('uses an explicit workspace with no tenant context', function () {
+    $organization = Organization::factory()->create();
+
+    $log = Audit::record(AuditAction::WorkspaceSwitch, workspace: new Workspace(WorkspaceType::Organization, $organization->id));
+
+    expect($log->fresh()->organization_id)->toBe($organization->id)
+        ->and($log->practice_doctor_id)->toBeNull();
+});
+
+it('prefers the explicit actor and workspace over the implicit ones', function () {
+    $signedIn = User::factory()->create();
+    $explicit = User::factory()->create();
+    $contextOrg = Organization::factory()->create();
+    $explicitOrg = Organization::factory()->create();
+    enterWorkspace(new Workspace(WorkspaceType::Organization, $contextOrg->id));
+    $this->actingAs($signedIn);
+
+    $log = Audit::record(AuditAction::WorkspaceSwitch, actor: $explicit, workspace: new Workspace(WorkspaceType::Organization, $explicitOrg->id));
+
+    expect($log->fresh()->actor_user_id)->toBe($explicit->id)
+        ->and($log->organization_id)->toBe($explicitOrg->id);
+});

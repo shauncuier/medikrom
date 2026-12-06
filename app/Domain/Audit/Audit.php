@@ -3,12 +3,14 @@
 namespace App\Domain\Audit;
 
 use App\Domain\Tenancy\TenantContext;
+use App\Domain\Tenancy\Workspace;
 use App\Http\Middleware\AssignRequestId;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The only writer of audit_logs. Writes on the caller's connection, so a rolled-back action leaves no row.
+ * The only writer of audit_logs. Writes on the default connection inside the caller's transaction, so a rolled-back action leaves no row.
  */
 final class Audit
 {
@@ -20,9 +22,14 @@ final class Audit
      *
      * @throws InvalidAuditMetadata
      */
-    public static function record(AuditAction $action, ?Model $entity = null, array $metadata = []): AuditLog
-    {
-        $workspace = app(TenantContext::class)->workspace();
+    public static function record(
+        AuditAction $action,
+        ?Model $entity = null,
+        array $metadata = [],
+        ?User $actor = null,
+        ?Workspace $workspace = null,
+    ): AuditLog {
+        $workspace ??= app(TenantContext::class)->workspace();
         $request = app()->bound('request') ? request() : null;
         // A console or queue process gets a synthetic request (127.0.0.1); hashing that would mislead.
         $ip = app()->runningInConsole() && ! app()->runningUnitTests() ? null : $request?->ip();
@@ -30,7 +37,7 @@ final class Audit
 
         return AuditLog::create([
             'action' => $action,
-            'actor_user_id' => auth()->id(),
+            'actor_user_id' => $actor?->getKey() ?? auth()->id(),
             ...($workspace === null ? [] : [$workspace->type->column() => $workspace->id]),
             'entity_type' => $entity === null ? null : self::entityType($entity),
             'entity_id' => $entity?->getKey(),
@@ -77,7 +84,10 @@ final class Audit
             $kept = array_slice($kept, 0, AuditMetadata::MAX_KEYS);
         }
 
-        Log::warning('audit.metadata_rejected', ['action' => $action->value, 'keys' => $rejected]);
+        // A rejected key may itself be a name: log only identifier-shaped keys, plus the count.
+        $safeKeys = array_values(array_filter($rejected, fn (string $key) => preg_match('/^[a-z_]{1,40}$/', $key) === 1));
+
+        Log::warning('audit.metadata_rejected', ['action' => $action->value, 'count' => count($rejected), 'keys' => $safeKeys]);
 
         return $kept;
     }
