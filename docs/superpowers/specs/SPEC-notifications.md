@@ -1,6 +1,6 @@
 # Spec: notifications — V1
 
-Status: **proposed** — awaiting owner review. Module id: `notifications` ([capability map](capability-map.md)). Date: 2026-12-07.
+Status: **approved** 2026-12-07 (owner: "complete major part as soon as possible"; Claude's recommendations apply to open questions). Module id: `notifications` ([capability map](capability-map.md)). Date: 2026-12-07.
 Source rules: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §2 rule 4, §17; market report (SMS ৳0.15–0.65, BTRC-authorised aggregators only, feature phones ~half of new handsets); [`UX-STRATEGY.md`](../../UX-STRATEGY.md) §6 (SMS ≤ 1 Bangla segment, no clinical text).
 
 ## Assumptions I'm making
@@ -137,3 +137,8 @@ final class OtpCode extends MedikromNotification
 
 1. **Default SMS language for patients without an account:** Bangla always, or the language the front desk chose for that patient? My recommendation: Bangla by default, overridable per patient later.
 2. **Sender ID:** use a masked sender name ("Medikrom", needs BTRC approval and costs more) or a non-masked number? My recommendation: decide with the provider (D5); code supports both.
+
+## Decisions on open questions
+
+1. SMS to people without an account: **Bangla by default**; per-patient language later.
+2. Sender ID: decided with the SMS provider (D5); the gateway interface supports masked and non-masked.
