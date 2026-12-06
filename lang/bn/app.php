@@ -2,6 +2,10 @@
 
 return [
 
+    'brand' => [
+        'name' => 'মেডিক্রম',
+    ],
+
     'nav' => [
         'language' => 'ভাষা',
         'platform' => 'প্ল্যাটফর্ম',

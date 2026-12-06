@@ -2,6 +2,10 @@
 
 return [
 
+    'brand' => [
+        'name' => 'Medikrom',
+    ],
+
     'nav' => [
         'language' => 'Language',
         'platform' => 'Platform',
