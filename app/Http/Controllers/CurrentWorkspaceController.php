@@ -33,6 +33,10 @@ class CurrentWorkspaceController extends Controller
             sameSite: 'lax',
         ));
 
-        return redirect()->intended(route('dashboard'));
+        // Only the picker was reached through a redirect that stored url.intended; the
+        // header switcher stays on the page it was used from.
+        return $request->input('from') === 'picker'
+            ? redirect()->intended(route('dashboard'))
+            : redirect()->back(fallback: route('dashboard'));
     }
 }

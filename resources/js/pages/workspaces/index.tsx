@@ -42,6 +42,11 @@ export default function Workspaces({
                                                 name="workspace"
                                                 value={workspace.id}
                                             />
+                                            <input
+                                                type="hidden"
+                                                name="from"
+                                                value="picker"
+                                            />
                                             <Button
                                                 type="submit"
                                                 variant="outline"

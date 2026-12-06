@@ -45,8 +45,25 @@ test('store returns to the page that needed a workspace', function () {
     $this->actingAs($user)->get('/_probe')->assertRedirect(route('workspaces.index'));
 
     $this->actingAs($user)
-        ->post(route('workspaces.current.store'), ['workspace' => "org:{$chosen->id}"])
+        ->post(route('workspaces.current.store'), ['workspace' => "org:{$chosen->id}", 'from' => 'picker'])
         ->assertRedirect(url('/_probe'));
+});
+
+test('the header switcher returns to the current page and leaves a stale intended url alone', function () {
+    Route::middleware(['web', 'auth', 'tenant'])->get('/_probe', fn () => 'ok');
+    $user = User::factory()->create();
+    $chosen = joinOrganization($user);
+    joinOrganization($user);
+
+    $this->actingAs($user)->get('/_probe')->assertRedirect(route('workspaces.index'));
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->post(route('workspaces.current.store'), ['workspace' => "org:{$chosen->id}"])
+        ->assertRedirect(route('profile.edit'))
+        ->assertCookie('df_tenant', "org:{$chosen->id}");
+
+    expect(session('url.intended'))->toBe(url('/_probe'));
 });
 
 test('store rejects a workspace the user is not in', function (?string $workspace) {
