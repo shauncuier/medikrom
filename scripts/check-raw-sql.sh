@@ -27,14 +27,21 @@ fi
 # DB::connection(...)->table(...) often spans lines, which grep cannot see. perl -0 slurps each file
 # so the chain can break across lines; the match is reported on the line of `DB::connection`.
 export CONNECTION_CHAIN='DB::connection\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*->\s*(?:table|select|statement|insert|update|delete|unprepared|selectOne|scalar)\('
-chains=$(find "$target" -type f -name '*.php' -print0 | xargs -0 perl -0ne '
+# find -exec ... + never runs perl without files, so perl cannot fall back to reading stdin.
+# perl's stderr goes to its own file: warnings are surfaced but never counted as findings.
+perl_errors=$(mktemp)
+trap 'rm -f "$perl_errors"' EXIT
+chains=$(find "$target" -type f -name '*.php' -exec perl -0ne '
     while (/$ENV{CONNECTION_CHAIN}/g) {
         my $line = substr($_, 0, $-[0]) =~ tr/\n// + 1;
         my $text = (split /\n/, substr($_, $-[0]))[0];
         print "$ARGV:$line:$text\n";
     }
     close ARGV if eof;
-' 2>&1) || { echo "check-raw-sql: perl failed: $chains" >&2; exit 2; }
+' {} + 2>"$perl_errors") || { echo "check-raw-sql: perl failed: $(cat "$perl_errors")" >&2; exit 2; }
+if [[ -s "$perl_errors" ]]; then
+    cat "$perl_errors" >&2
+fi
 
 violations=$(printf '%s\n%s\n' "$matches" "$chains" | grep -vE "$allowed" | grep -v '^$' || true)
 

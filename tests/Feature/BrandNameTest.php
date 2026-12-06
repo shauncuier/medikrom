@@ -4,10 +4,12 @@ test('config default name is Medikrom', function () {
     expect(file_get_contents(config_path('app.php')))->toContain("env('APP_NAME', 'Medikrom')");
 });
 
-test('rendered app name is Medikrom', function () {
-    // SSR off so the blade <title> is asserted, not whatever a local Vite dev server renders.
-    config(['inertia.ssr.enabled' => false]);
+test('the suite renders without SSR', function () {
+    // phpunit.xml turns SSR off so assertions never depend on a local Vite or SSR server.
+    expect(config('inertia.ssr.enabled'))->toBeFalse();
+});
 
+test('rendered app name is Medikrom', function () {
     $response = $this->get('/')->assertOk()->assertInertia(fn ($page) => $page->where('name', 'Medikrom'));
 
     expect($response->getContent())->toContain('Medikrom');

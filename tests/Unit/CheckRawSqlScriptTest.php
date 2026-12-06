@@ -4,9 +4,9 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 
-function runRawSqlCheck(?string $dir = null): Process
+function runRawSqlCheck(?string $dir = null, array $env = []): Process
 {
-    $process = new Process(array_filter(['bash', dirname(__DIR__, 2).'/scripts/check-raw-sql.sh', $dir]));
+    $process = new Process(array_filter(['bash', dirname(__DIR__, 2).'/scripts/check-raw-sql.sh', $dir]), env: $env);
     $process->run();
 
     return $process;
@@ -89,4 +89,28 @@ it('fails instead of passing when grep itself fails', function () {
     $process = runRawSqlCheck($this->dir.'/missing');
 
     expect($process->getExitCode())->toBeGreaterThan(1);
+});
+
+it('passes on a tree without php files', function () {
+    unlink($this->dir.'/Clean.php');
+    file_put_contents($this->dir.'/notes.txt', 'nothing here');
+
+    expect(runRawSqlCheck($this->dir)->getExitCode())->toBe(0);
+});
+
+it('does not count perl warnings as findings', function () {
+    file_put_contents($this->dir.'/Noisy.pm', 'package Noisy; warn "noise from perl\\n"; 1;');
+
+    $process = runRawSqlCheck($this->dir, ['PERL5OPT' => '-I'.$this->dir.' -MNoisy']);
+
+    expect($process->getExitCode())->toBe(0, $process->getOutput())
+        ->and($process->getOutput())->not->toContain('noise from perl')
+        ->and($process->getErrorOutput())->toContain('noise from perl');
+});
+
+it('fails when perl itself fails', function () {
+    $process = runRawSqlCheck($this->dir, ['PERL5OPT' => '-MNo::Such::Module']);
+
+    expect($process->getExitCode())->toBe(2)
+        ->and($process->getErrorOutput())->toContain('perl failed');
 });
