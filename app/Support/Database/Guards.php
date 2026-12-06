@@ -62,6 +62,9 @@ final class Guards
      * Forbid deletes and updates on a table. Columns in $nullableOnErasure may only be set to NULL,
      * and only if every other column is unchanged (so an erasure cannot also rewrite history).
      *
+     * The column list is frozen at call time: any migration that alters the table must call
+     * dropAppendOnly() first and appendOnly() again afterwards, or new columns stay unguarded.
+     *
      * @param  list<string>  $nullableOnErasure
      */
     public static function appendOnly(string $table, array $nullableOnErasure = [], ?string $connection = null): void
@@ -78,6 +81,14 @@ final class Guards
         $columns = $db->getSchemaBuilder()->getColumnListing($table);
         array_map(self::identifier(...), $columns);
 
+        if ($columns === []) {
+            throw new InvalidArgumentException("Table not found: {$table}");
+        }
+
+        if ($unknown = array_diff($nullableOnErasure, $columns)) {
+            throw new InvalidArgumentException("Unknown columns on {$table}: ".implode(', ', $unknown));
+        }
+
         $locked = array_values(array_diff($columns, $nullableOnErasure));
 
         if ($driver === 'sqlite') {
@@ -91,15 +102,17 @@ final class Guards
             return;
         }
 
-        $unchanged = array_map(fn (string $c) => "NEW.{$c} IS NOT DISTINCT FROM OLD.{$c}", $locked);
-        $erasable = array_map(fn (string $c) => "(NEW.{$c} IS NOT DISTINCT FROM OLD.{$c} OR NEW.{$c} IS NULL)", $nullableOnErasure);
+        $unchanged = array_map(fn (string $c) => "NEW.{$c}::text IS NOT DISTINCT FROM OLD.{$c}::text", $locked);
+        $erasable = array_map(fn (string $c) => "(NEW.{$c}::text IS NOT DISTINCT FROM OLD.{$c}::text OR NEW.{$c} IS NULL)", $nullableOnErasure);
         $allowed = implode(' AND ', [...$unchanged, ...$erasable]) ?: 'TRUE';
 
         $db->statement(
             "CREATE FUNCTION {$table}_append_only() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN "
-            ."IF TG_OP = 'DELETE' OR NOT ({$allowed}) THEN RAISE EXCEPTION 'append-only'; END IF; RETURN NEW; END; \$\$"
+            ."IF TG_OP IN ('DELETE', 'TRUNCATE') THEN RAISE EXCEPTION 'append-only'; END IF; "
+            ."IF NOT ({$allowed}) THEN RAISE EXCEPTION 'append-only'; END IF; RETURN NEW; END; \$\$"
         );
         $db->statement("CREATE TRIGGER {$table}_append_only BEFORE UPDATE OR DELETE ON {$table} FOR EACH ROW EXECUTE FUNCTION {$table}_append_only()");
+        $db->statement("CREATE TRIGGER {$table}_append_only_truncate BEFORE TRUNCATE ON {$table} FOR EACH STATEMENT EXECUTE FUNCTION {$table}_append_only()");
     }
 
     public static function dropAppendOnly(string $table, ?string $connection = null): void
@@ -116,6 +129,7 @@ final class Guards
 
     private static function dropPgsqlAppendOnly(Connection $db, string $table): void
     {
+        $db->statement("DROP TRIGGER IF EXISTS {$table}_append_only_truncate ON {$table}");
         $db->statement("DROP TRIGGER IF EXISTS {$table}_append_only ON {$table}");
         $db->statement("DROP FUNCTION IF EXISTS {$table}_append_only()");
     }
