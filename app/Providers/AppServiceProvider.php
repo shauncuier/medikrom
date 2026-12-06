@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Files\FileScanner;
+use App\Domain\Files\Scanners\ClamAvScanner;
+use App\Domain\Files\Scanners\FakeScanner;
+use App\Domain\Files\Scanners\NoneScanner;
 use App\Domain\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -9,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,6 +23,24 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->bind(FileScanner::class, fn (): FileScanner => $this->fileScanner());
+    }
+
+    private function fileScanner(): FileScanner
+    {
+        $socket = config('files.clamav.socket');
+
+        return match (config('files.scanner')) {
+            'clamav' => new ClamAvScanner(
+                is_string($socket) && $socket !== ''
+                    ? "unix://{$socket}"
+                    : 'tcp://'.config('files.clamav.host').':'.config('files.clamav.port'),
+                (float) config('files.clamav.timeout'),
+            ),
+            'fake' => new FakeScanner,
+            'none' => new NoneScanner,
+            default => throw new InvalidArgumentException('Unknown files.scanner driver.'),
+        };
     }
 
     /**
