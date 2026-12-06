@@ -27,10 +27,39 @@ test('login page switches from English to Bangla', async ({ page }) => {
         page.getByRole('heading', { name: loginHeading.en }),
     ).toBeVisible();
 
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('link', { name: 'Medikrom' })).toBeVisible();
+
     await page.getByRole('button', { name: 'বাংলা' }).first().click();
     await expect(
         page.getByRole('heading', { name: loginHeading.bn }),
     ).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+    await expect(page.getByRole('link', { name: 'মেডিক্রম' })).toBeVisible();
+});
+
+test('bangla text-sm uses the taller line-height', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'বাংলা' }).first().click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+
+    // 14 px text at line-height 1.65 (DESIGN-SYSTEM §3), not Tailwind's 20 px.
+    const lineHeight = await page
+        .locator('p.text-sm')
+        .first()
+        .evaluate((el) => getComputedStyle(el).lineHeight);
+    expect(parseFloat(lineHeight)).toBeCloseTo(14 * 1.65, 1);
+});
+
+test('text inputs are at least 16 px at tablet width and up', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto('/login');
+    const fontSize = await page
+        .getByLabel('Email address')
+        .evaluate((el) => getComputedStyle(el).fontSize);
+    expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
 });
 
 test('patient without a workspace sees the empty state', async ({ page }) => {
@@ -134,6 +163,7 @@ test.describe('welcome page', () => {
                 name: copy[locale].headline,
             }),
         ).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
     }
 
     for (const locale of ['en', 'bn'] as const) {
@@ -182,6 +212,7 @@ test.describe('component sheet', () => {
                 page.getByRole('heading', { level: 1, name: 'কম্পোনেন্ট শিট' }),
             ).toBeVisible();
         }
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
         const labels = {
             en: { group: 'Appearance', light: 'Light', dark: 'Dark' },
             bn: { group: 'থিম', light: 'হালকা', dark: 'গাঢ়' },

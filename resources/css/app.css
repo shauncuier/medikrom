@@ -106,7 +106,7 @@
     --destructive-foreground: oklch(0.985 0 0);
     --destructive-text: oklch(0.5 0.2 27);
     --border: oklch(0.9 0.008 180);
-    --input: oklch(0.9 0.008 180);
+    --input: oklch(0.62 0.012 180);
     --ring: oklch(0.55 0.1 180);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
@@ -150,7 +150,7 @@
     --destructive-foreground: oklch(0.985 0 0);
     --destructive-text: oklch(0.7 0.19 25);
     --border: oklch(0.3 0.01 180);
-    --input: oklch(0.3 0.01 180);
+    --input: oklch(0.52 0.012 180);
     --ring: oklch(0.75 0.1 180);
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
@@ -176,10 +176,17 @@
         @apply bg-background text-foreground;
     }
 
-    input,
-    select,
-    textarea {
-        font-size: max(1rem, 16px);
+    /* Bangla needs taller lines. Utilities read these variables, so text-* sizes pick
+       them up while an explicit leading-* still wins. */
+    html:lang(bn) {
+        --text-xs--line-height: 1.6;
+        --text-sm--line-height: 1.65;
+        --text-base--line-height: 1.7;
+        --text-lg--line-height: 1.55;
+        --text-xl--line-height: 1.5;
+        --text-2xl--line-height: 1.45;
+        --text-display--line-height: 1.25;
+        --text-serial--line-height: 1.15;
     }
 
     html:lang(bn) body {
@@ -197,34 +204,15 @@
     html:lang(bn) h3 {
         line-height: 1.55;
     }
+}
 
-    html:lang(bn) .text-display {
-        line-height: 1.25;
-    }
-
-    html:lang(bn) .text-serial {
-        line-height: 1.15;
-    }
-
-    html:lang(bn) .text-sm {
-        line-height: 1.65;
-    }
-
-    html:lang(bn) .text-xs {
-        line-height: 1.6;
-    }
+/* Unlayered on purpose: it must beat text-sm and friends so iOS never zooms into a field. */
+input,
+select,
+textarea {
+    font-size: max(1rem, 16px);
 }
 
 @utility text-serial {
-    font-size: var(--text-serial);
-    line-height: var(--text-serial--line-height);
-    font-weight: var(--text-serial--font-weight);
-    font-variant-numeric: tabular-nums;
-}
-
-@utility text-display {
-    font-size: var(--text-display);
-    line-height: var(--text-display--line-height);
-    font-weight: var(--text-display--font-weight);
     font-variant-numeric: tabular-nums;
 }

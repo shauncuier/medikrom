@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -36,8 +36,19 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#4B5563',
+        // Injected into a <style> block, so the token follows light/dark.
+        color: 'var(--primary)',
     },
+});
+
+// The blade view sets <html lang> once; a language switch is an Inertia visit, so keep it in step.
+// `success` covers the switch (a redirect back to the same URL replaces history and fires no
+// `navigate`); `navigate` covers back/forward.
+router.on('success', (event) => {
+    document.documentElement.lang = event.detail.page.props.locale;
+});
+router.on('navigate', (event) => {
+    document.documentElement.lang = event.detail.page.props.locale;
 });
 
 // This will set light / dark mode on load...
