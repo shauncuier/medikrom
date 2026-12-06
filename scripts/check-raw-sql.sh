@@ -8,8 +8,8 @@ cd "$(dirname "$0")/.."
 target="${1:-app/}"
 target="${target%/}/"
 
-pattern='DB::(select|selectOne|statement|raw|unprepared|table|insert|update|delete|scalar|affectingStatement)\('
-pattern+='|->(selectRaw|whereRaw|orWhereRaw|orderByRaw|havingRaw|orHavingRaw|groupByRaw|toBase|getQuery)\('
+pattern='DB::(select|selectOne|statement|raw|unprepared|table|insert|update|delete|scalar|affectingStatement|query)\('
+pattern+='|->(selectRaw|whereRaw|orWhereRaw|orderByRaw|havingRaw|orHavingRaw|groupByRaw|fromRaw|toBase|getQuery)\('
 
 # app/Support/Database/: the one home for engine-specific SQL.
 # TenantBuilder.php: confines writes itself, so it must reach the base query builder.
@@ -24,7 +24,19 @@ if [[ $status -gt 1 ]]; then
     exit "$status"
 fi
 
-violations=$(printf '%s\n' "$matches" | grep -vE "$allowed" | grep -v '^$' || true)
+# DB::connection(...)->table(...) often spans lines, which grep cannot see. perl -0 slurps each file
+# so the chain can break across lines; the match is reported on the line of `DB::connection`.
+export CONNECTION_CHAIN='DB::connection\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*->\s*(?:table|select|statement|insert|update|delete|unprepared|selectOne|scalar)\('
+chains=$(find "$target" -type f -name '*.php' -print0 | xargs -0 perl -0ne '
+    while (/$ENV{CONNECTION_CHAIN}/g) {
+        my $line = substr($_, 0, $-[0]) =~ tr/\n// + 1;
+        my $text = (split /\n/, substr($_, $-[0]))[0];
+        print "$ARGV:$line:$text\n";
+    }
+    close ARGV if eof;
+' 2>&1) || { echo "check-raw-sql: perl failed: $chains" >&2; exit 2; }
+
+violations=$(printf '%s\n%s\n' "$matches" "$chains" | grep -vE "$allowed" | grep -v '^$' || true)
 
 if [[ -n "$violations" ]]; then
     echo "Raw SQL or tenant-scope bypass outside the allow-list:"

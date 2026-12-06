@@ -48,7 +48,31 @@ it('flags raw sql and tenant bypasses outside the allow-list', function (string 
     '$q->whereRaw(\'1 = 1\');',
     'Patient::query()->toBase()->get();',
     'Patient::query()->getQuery()->delete();',
+    'DB::query()->from(\'x\')->get();',
+    'Patient::query()->fromRaw(\'(select 1) as x\')->get();',
+    'DB::connection(\'sqlite\')->table(\'x\')->get();',
+    'DB::connection(config(\'database.default\'))->select(\'select 1\');',
+    'DB::connection()->statement(\'select 1\');',
+    'DB::connection()->insert(\'x\');',
+    'DB::connection()->update(\'x\');',
+    'DB::connection()->delete(\'x\');',
+    'DB::connection()->unprepared(\'x\');',
+    'DB::connection()->selectOne(\'x\');',
+    'DB::connection()->scalar(\'x\');',
+    "DB::connection('x')\n    ->table('patients')\n    ->get();",
 ]);
+
+it('allows connection handles used for non-query purposes and fromSub', function () {
+    file_put_contents($this->dir.'/Fine.php', "<?php DB::connection('x')->getDriverName();\n\$q->fromSub(\$sub, 'a');\nDB::connection('x')\n    ->transaction(fn () => 1);");
+
+    expect(runRawSqlCheck($this->dir)->getExitCode())->toBe(0);
+});
+
+it('reports the line of a multi-line connection chain', function () {
+    file_put_contents($this->dir.'/Chain.php', "<?php\n\nDB::connection('x')\n    ->table('t');");
+
+    expect(runRawSqlCheck($this->dir)->getOutput())->toContain('Chain.php:3:');
+});
 
 it('allows the engine helper and the tenant builder only', function () {
     file_put_contents($this->dir.'/Support/Database/Guards.php', '<?php DB::statement("select 1");');
