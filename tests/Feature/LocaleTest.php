@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
 
 beforeEach(function () {
     Route::middleware('web')->post('_test/locale-validation', fn () => Validator::make(request()->all(), ['name' => 'required'])->validate());
@@ -140,4 +143,35 @@ test('the api error envelope default message is bangla when asked', function () 
     $this->getJson('/api/v1/_test/locale-missing', ['Accept-Language' => 'bn'])
         ->assertNotFound()
         ->assertJsonPath('error.message', 'পাওয়া যায়নি।');
+});
+
+function inertiaVisit(TestCase $test, ?string $loaded, string $locale = 'en'): TestResponse
+{
+    $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())];
+
+    if ($loaded !== null) {
+        $headers['X-Inertia-Except-Once-Props'] = $loaded;
+    }
+
+    return $test->withCookie('df_locale', $locale)->get(route('home'), $headers)->assertOk();
+}
+
+test('translations are sent once per locale', function () {
+    $first = inertiaVisit($this, null);
+    expect($first->json('props.translations.common.language.bn'))->toBe('বাংলা')
+        ->and($first->json('onceProps'))->toHaveKey('translations.en');
+
+    $again = inertiaVisit($this, 'translations.en');
+    expect($again->json('props'))->not->toHaveKey('translations')
+        ->and($again->json('onceProps')['translations.en']['prop'])->toBe('translations');
+});
+
+test('a language change resends the translations', function () {
+    $bangla = inertiaVisit($this, 'translations.en', 'bn');
+    expect($bangla->json('props.locale'))->toBe('bn')
+        ->and($bangla->json('props.translations.common.language.en'))->toBe(trans('app.common.language.en', locale: 'bn'));
+
+    // Back to English: the client has seen both keys but only holds the Bangla strings.
+    $english = inertiaVisit($this, 'translations.en,translations.bn', 'en');
+    expect($english->json('props.translations.auth.login.title'))->toBe(trans('app.auth.login.title', locale: 'en'));
 });

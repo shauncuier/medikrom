@@ -8,7 +8,10 @@ use App\Domain\Tenancy\WorkspaceMembership;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Inertia\OnceProp;
+use Inertia\Support\Header;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -55,9 +58,22 @@ class HandleInertiaRequests extends Middleware
                 app(TenantContext::class)->permissions(),
             ),
             'locale' => fn () => app()->getLocale(),
-            'translations' => fn () => trans('app'),
+            'translations' => $this->translations($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Sent once per locale. The client keeps every once-key it has seen but holds only one
+     * locale's strings, so after a language change it cannot tell which: resend from then on.
+     */
+    private function translations(Request $request): OnceProp
+    {
+        $key = 'translations.'.app()->getLocale();
+        $seen = explode(',', (string) $request->header(Header::EXCEPT_ONCE_PROPS, ''));
+        $switched = array_filter($seen, fn (string $once) => str_starts_with($once, 'translations.') && $once !== $key);
+
+        return Inertia::once(fn () => trans('app'))->as($key)->fresh($switched !== []);
     }
 
     private function currentWorkspace(Request $request): ?WorkspaceMembership
