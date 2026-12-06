@@ -22,14 +22,14 @@ Auth/onboarding (Phase 2), new domain components (`SerialNumber`, `QueueRow`… 
 
 ## Decisions
 
-| Topic | Decision | By |
-|---|---|---|
-| Name | Medikrom / মেডিক্রম | Owner |
-| Logo | Option C, Pulse (heartbeat line). Claude noted the motif is common among clinics; owner chose it | Owner |
-| Internal names (`df_tenant`, `df_locale`, repo folder, `docflow` strings in code/tests) | **Keep** — renaming adds risk, no user value | Claude's call |
-| `APP_NAME` | `config('app.name')` default `Medikrom`; `.env.example` `APP_NAME=Medikrom`; local `.env` line updated by the controller (implementers never touch `.env`) | Claude's call |
-| Docs | Add a "Renamed to Medikrom" note at the top of BUILD-SPEC, PROJECT-ANALYSIS, ROADMAP, UX/DESIGN docs; don't rewrite history | Claude's call |
-| Welcome copy | Written natively in EN and BN; BN reviewed later by the native reviewer (known gap) | Claude's call |
+| Topic                                                                                   | Decision                                                                                                                                                   | By            |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Name                                                                                    | Medikrom / মেডিক্রম                                                                                                                                         | Owner         |
+| Logo                                                                                    | Option C, Pulse (heartbeat line). Claude noted the motif is common among clinics; owner chose it                                                           | Owner         |
+| Internal names (`df_tenant`, `df_locale`, repo folder, `docflow` strings in code/tests) | **Keep** — renaming adds risk, no user value                                                                                                               | Claude's call |
+| `APP_NAME`                                                                              | `config('app.name')` default `Medikrom`; `.env.example` `APP_NAME=Medikrom`; local `.env` line updated by the controller (implementers never touch `.env`) | Claude's call |
+| Docs                                                                                    | Add a "Renamed to Medikrom" note at the top of BUILD-SPEC, PROJECT-ANALYSIS, ROADMAP, UX/DESIGN docs; don't rewrite history                                | Claude's call |
+| Welcome copy                                                                            | Written natively in EN and BN; BN reviewed later by the native reviewer (known gap)                                                                        | Claude's call |
 
 ## Approaches considered
 
