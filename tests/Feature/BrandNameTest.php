@@ -70,3 +70,11 @@ test('brand name translation exists in both locales', function () {
     expect(trans('app.brand.name', [], 'en'))->toBe('Medikrom')
         ->and(trans('app.brand.name', [], 'bn'))->toBe('মেডিক্রম');
 });
+
+test('user-visible config fallbacks use Medikrom, not Laravel', function () {
+    // Mail sender and Slack log username are shown to people; cache/session/db
+    // prefixes and the database name are internal and may keep their defaults.
+    foreach (['mail.php', 'logging.php'] as $file) {
+        expect(file_get_contents(config_path($file)))->not->toContain("env('APP_NAME', 'Laravel')");
+    }
+});
