@@ -24,6 +24,8 @@ const text = [
     'warning/warning-foreground',
     'info/info-foreground',
     'sidebar/sidebar-foreground',
+    'sidebar-primary/sidebar-primary-foreground',
+    'sidebar-accent/sidebar-accent-foreground',
 ];
 
 const pairs = [
@@ -52,8 +54,18 @@ const pairs = [
             min: 4.5,
         })),
     ),
+    // Destructive menu item focus tint (components/ui/dropdown-menu.tsx).
+    {
+        bg: 'popover',
+        fg: 'destructive-text',
+        tint: 'destructive',
+        alpha: { light: 0.1, dark: 0.2 },
+        min: 4.5,
+    },
     { bg: 'background', fg: 'ring', min: 3 },
-    { bg: 'background', fg: 'input', min: 0, report: true },
+    // WCAG 1.4.11: an input's boundary must reach 3:1 against what it sits on.
+    { bg: 'background', fg: 'input', min: 3 },
+    { bg: 'card', fg: 'input', min: 3 },
 ];
 
 function block(css, selector) {
@@ -110,7 +122,10 @@ const ratio = (a, b) => {
     return (hi + 0.05) / (lo + 0.05);
 };
 
-const css = readFileSync(cssPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// Blank quoted strings first: a glob such as '../views/*.blade.php' would otherwise open a "comment".
+const css = readFileSync(cssPath, 'utf8')
+    .replace(/'[^'\n]*'|"[^"\n]*"/g, "''")
+    .replace(/\/\*[\s\S]*?\*\//g, '');
 let failed = 0;
 
 for (const [theme, selector] of [

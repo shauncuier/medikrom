@@ -32,30 +32,31 @@ All colours are OKLCH tokens defined in `:root` and `.dark`, mapped in `@theme` 
 
 ### 2.1 Core tokens (proposed values; ✅ = already in app.css)
 
-| Token                      | Light                    | Dark                    | Use                                    |
-| -------------------------- | ------------------------ | ----------------------- | -------------------------------------- |
-| `--background`             | `oklch(0.99 0.004 180)`  | `oklch(0.16 0.008 180)` | Page                                   |
-| `--foreground`             | `oklch(0.2 0.01 180)`    | `oklch(0.96 0.005 180)` | Body text                              |
-| `--card`                   | `oklch(1 0 0)`           | `oklch(0.2 0.01 180)`   | Surfaces                               |
-| `--muted`                  | `oklch(0.965 0.006 180)` | `oklch(0.25 0.01 180)`  | Subtle fills, table stripes            |
-| `--muted-foreground`       | `oklch(0.48 0.012 180)`  | `oklch(0.72 0.01 180)`  | Secondary text (≥ 4.5:1 on background) |
-| `--border` / `--input`     | `oklch(0.9 0.008 180)`   | `oklch(0.3 0.01 180)`   | Lines, inputs                          |
-| `--primary` ✅             | `oklch(0.45 0.09 180)`   | `oklch(0.72 0.11 180)`  | Brand, main actions                    |
-| `--primary-foreground` ✅  | `oklch(0.985 0 0)`       | `oklch(0.18 0.03 180)`  | Text on primary                        |
-| `--ring`                   | `oklch(0.55 0.1 180)`    | `oklch(0.75 0.1 180)`   | Focus ring (visible on both)           |
-| `--success` ✅             | `oklch(0.45 0.12 150)`   | `oklch(0.72 0.15 150)`  | Done, verified, paid                   |
-| `--warning` ✅             | `oklch(0.8 0.15 80)`     | `oklch(0.75 0.14 80)`   | Waiting long, trial ending, offline    |
-| `--warning-foreground` ✅  | `oklch(0.2 0.04 70)`     | `oklch(0.18 0.04 70)`   | Text on warning                        |
-| `--destructive`            | `oklch(0.55 0.2 27)`     | `oklch(0.57 0.19 25)`   | No-show, cancel, errors, allergy       |
-| `--destructive-foreground` | `oklch(0.985 0 0)`       | `oklch(0.985 0 0)`      | **Fix:** text on destructive           |
-| `--info` (new)             | `oklch(0.5 0.12 250)`    | `oklch(0.72 0.11 250)`  | Neutral notices, "booked"              |
-| `--info-foreground` (new)  | `oklch(0.985 0 0)`       | `oklch(0.16 0.03 250)`  | Text on info                           |
-| `--destructive-text` (new) | `oklch(0.5 0.2 27)`      | `oklch(0.7 0.19 25)`    | Destructive used as text on page/card  |
-| `--warning-text` (new)     | `oklch(0.5 0.1 70)`      | `oklch(0.75 0.14 80)`   | Warning used as text on page/card      |
+| Token                      | Light                    | Dark                    | Use                                                          |
+| -------------------------- | ------------------------ | ----------------------- | ------------------------------------------------------------ |
+| `--background`             | `oklch(0.99 0.004 180)`  | `oklch(0.16 0.008 180)` | Page                                                         |
+| `--foreground`             | `oklch(0.2 0.01 180)`    | `oklch(0.96 0.005 180)` | Body text                                                    |
+| `--card`                   | `oklch(1 0 0)`           | `oklch(0.2 0.01 180)`   | Surfaces                                                     |
+| `--muted`                  | `oklch(0.965 0.006 180)` | `oklch(0.25 0.01 180)`  | Subtle fills, table stripes                                  |
+| `--muted-foreground`       | `oklch(0.48 0.012 180)`  | `oklch(0.72 0.01 180)`  | Secondary text (≥ 4.5:1 on background)                       |
+| `--border`                 | `oklch(0.9 0.008 180)`   | `oklch(0.3 0.01 180)`   | Dividers, card and table lines                               |
+| `--input`                  | `oklch(0.62 0.012 180)`  | `oklch(0.52 0.012 180)` | Input boundaries (≥ 3:1 on background and card, WCAG 1.4.11) |
+| `--primary` ✅             | `oklch(0.45 0.09 180)`   | `oklch(0.72 0.11 180)`  | Brand, main actions                                          |
+| `--primary-foreground` ✅  | `oklch(0.985 0 0)`       | `oklch(0.18 0.03 180)`  | Text on primary                                              |
+| `--ring`                   | `oklch(0.55 0.1 180)`    | `oklch(0.75 0.1 180)`   | Focus ring (visible on both)                                 |
+| `--success` ✅             | `oklch(0.45 0.12 150)`   | `oklch(0.72 0.15 150)`  | Done, verified, paid                                         |
+| `--warning` ✅             | `oklch(0.8 0.15 80)`     | `oklch(0.75 0.14 80)`   | Waiting long, trial ending, offline                          |
+| `--warning-foreground` ✅  | `oklch(0.2 0.04 70)`     | `oklch(0.18 0.04 70)`   | Text on warning                                              |
+| `--destructive`            | `oklch(0.55 0.2 27)`     | `oklch(0.57 0.19 25)`   | No-show, cancel, errors, allergy                             |
+| `--destructive-foreground` | `oklch(0.985 0 0)`       | `oklch(0.985 0 0)`      | **Fix:** text on destructive                                 |
+| `--info` (new)             | `oklch(0.5 0.12 250)`    | `oklch(0.72 0.11 250)`  | Neutral notices, "booked"                                    |
+| `--info-foreground` (new)  | `oklch(0.985 0 0)`       | `oklch(0.16 0.03 250)`  | Text on info                                                 |
+| `--destructive-text` (new) | `oklch(0.5 0.2 27)`      | `oklch(0.7 0.19 25)`    | Destructive used as text on page/card                        |
+| `--warning-text` (new)     | `oklch(0.5 0.1 70)`      | `oklch(0.75 0.14 80)`   | Warning used as text on page/card                            |
 
 Fill vs text: `destructive` and `warning` are fills (paired with their `-foreground`); when the colour is text or an icon on `background`/`card`, use `text-destructive-text` / `text-warning-text`, because the fill values cannot meet 4.5:1 in both themes. `primary`, `success` and `info` serve as both.
 
-Rule: every foreground/background pair ≥ 4.5:1 (text) or ≥ 3:1 (icons, borders that carry meaning). Verify with a script when tokens change.
+Rule: every foreground/background pair ≥ 4.5:1 (text) or ≥ 3:1 (icons, borders that carry meaning). `scripts/check-contrast.mjs` (in `ci:check`) fails on any pair below its minimum, including `input` on `background` and `card` (3:1). `--input` is for boundaries only; don't use it as a fill.
 
 ### 2.2 Queue state colours (new, Phase 4A)
 
@@ -93,7 +94,7 @@ Status is never colour-only: each state has a label and an icon.
 | `caption` | 0.75rem / 1.4            | 1.6                          | 500          | Badges, table headers (not uppercase+tracked)                   |
 | `serial`  | 1.75rem / 1              | 1.15                         | 700, tabular | Serial number in queue rows                                     |
 
-Implementation: add `:lang(bn)` rules (the `<html lang>` already follows the locale) that raise line-height; don't use `uppercase` or letter-spacing on Bangla.
+Implementation: `html:lang(bn)` overrides the `--text-*--line-height` theme variables that Tailwind's `text-*` utilities read (so an explicit `leading-*` still wins), plus heading fallbacks in `@layer base`. The blade view sets `<html lang>` on full loads and `resources/js/app.tsx` updates it after each Inertia visit, so an in-app language switch takes effect at once. Don't use `uppercase` or letter-spacing on Bangla.
 
 ---
 
