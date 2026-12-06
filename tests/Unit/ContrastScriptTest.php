@@ -12,14 +12,14 @@ function runContrastCheck(?string $css = null): Process
     return $process;
 }
 
-function contrastFixture(string $destructiveForeground): string
+function contrastFixture(string $destructiveForeground, string $destructiveText = 'oklch(0.5 0.2 27)'): string
 {
-    $light = '--background: oklch(1 0 0); --foreground: oklch(0.2 0 0); --card: oklch(1 0 0); --card-foreground: oklch(0.2 0 0);
+    $light = "--background: oklch(1 0 0); --foreground: oklch(0.2 0 0); --card: oklch(1 0 0); --card-foreground: oklch(0.2 0 0);
         --muted: oklch(0.96 0 0); --muted-foreground: oklch(0.45 0 0); --primary: oklch(0.45 0.09 180); --primary-foreground: oklch(0.985 0 0);
         --secondary: oklch(0.96 0 0); --secondary-foreground: oklch(0.2 0 0); --accent: oklch(0.96 0 0); --accent-foreground: oklch(0.2 0 0);
         --destructive: oklch(0.55 0.2 27); --success: oklch(0.45 0.12 150); --success-foreground: oklch(0.985 0 0);
         --warning: oklch(0.8 0.15 80); --warning-foreground: oklch(0.2 0.04 70); --info: oklch(0.5 0.12 250); --info-foreground: oklch(0.985 0 0);
-        --sidebar: oklch(0.98 0 0); --sidebar-foreground: oklch(0.2 0 0); --ring: oklch(0.55 0.1 180); --input: oklch(0.9 0 0);';
+        --sidebar: oklch(0.98 0 0); --sidebar-foreground: oklch(0.2 0 0); --destructive-text: {$destructiveText}; --warning-text: oklch(0.5 0.1 70); --ring: oklch(0.55 0.1 180); --input: oklch(0.9 0 0);";
 
     return ":root { {$light} --destructive-foreground: {$destructiveForeground}; }\n.dark { {$light} --destructive-foreground: {$destructiveForeground}; }\n";
 }
@@ -50,4 +50,13 @@ it('fails when a foreground matches its background', function () {
 
     expect($process->getExitCode())->toBe(1)
         ->and($process->getOutput())->toContain('FAIL  destructive');
+});
+
+it('fails when a text colour is unreadable on the page background', function () {
+    file_put_contents($this->dir.'/text.css', contrastFixture('oklch(0.985 0 0)', 'oklch(0.8 0.1 27)'));
+
+    $process = runContrastCheck($this->dir.'/text.css');
+
+    expect($process->getExitCode())->toBe(1)
+        ->and($process->getOutput())->toContain('FAIL  background  / destructive-text');
 });

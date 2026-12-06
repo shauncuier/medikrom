@@ -32,6 +32,11 @@ const pairs = [
         fg: p.split('/')[1],
         min: 4.5,
     })),
+    ...['background', 'card'].flatMap((bg) =>
+        ['primary', 'success', 'info', 'destructive-text', 'warning-text'].map(
+            (fg) => ({ bg, fg, min: 4.5 }),
+        ),
+    ),
     { bg: 'background', fg: 'ring', min: 3 },
     { bg: 'background', fg: 'input', min: 0, report: true },
 ];
@@ -77,7 +82,7 @@ const ratio = (a, b) => {
     return (hi + 0.05) / (lo + 0.05);
 };
 
-const css = readFileSync(cssPath, 'utf8');
+const css = readFileSync(cssPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 let failed = 0;
 
 for (const [theme, selector] of [

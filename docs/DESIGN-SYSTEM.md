@@ -48,6 +48,10 @@ All colours are OKLCH tokens defined in `:root` and `.dark`, mapped in `@theme` 
 | `--destructive-foreground` | `oklch(0.985 0 0)`       | `oklch(0.985 0 0)`      | **Fix:** text on destructive           |
 | `--info` (new)             | `oklch(0.5 0.12 250)`    | `oklch(0.72 0.11 250)`  | Neutral notices, "booked"              |
 | `--info-foreground` (new)  | `oklch(0.985 0 0)`       | `oklch(0.16 0.03 250)`  | Text on info                           |
+| `--destructive-text` (new) | `oklch(0.5 0.2 27)`      | `oklch(0.7 0.19 25)`    | Destructive used as text on page/card  |
+| `--warning-text` (new)     | `oklch(0.5 0.1 70)`      | `oklch(0.75 0.14 80)`   | Warning used as text on page/card      |
+
+Fill vs text: `destructive` and `warning` are fills (paired with their `-foreground`); when the colour is text or an icon on `background`/`card`, use `text-destructive-text` / `text-warning-text`, because the fill values cannot meet 4.5:1 in both themes. `primary`, `success` and `info` serve as both.
 
 Rule: every foreground/background pair ≥ 4.5:1 (text) or ≥ 3:1 (icons, borders that carry meaning). Verify with a script when tokens change.
 
