@@ -29,7 +29,7 @@ function smsLogs(): array
     return SmsLog::query()->get()->all();
 }
 
-it('queues an OTP SMS with three tries and the configured backoff', function () {
+it('queues an OTP SMS with three tries and the fast OTP backoff', function () {
     Queue::fake();
 
     Notification::route('sms', PATIENT_PHONE)->notify(new OtpCode(code: '123456'));
@@ -37,7 +37,7 @@ it('queues an OTP SMS with three tries and the configured backoff', function () 
     Queue::assertPushed(SendQueuedNotifications::class, function (SendQueuedNotifications $job) {
         return $job->channels === ['sms']
             && $job->tries === 3
-            && $job->backoff() === [30, 120, 600]
+            && $job->backoff() === [5, 15, 30]
             && $job->notification instanceof OtpCode;
     });
 });

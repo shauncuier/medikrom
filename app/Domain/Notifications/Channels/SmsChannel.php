@@ -2,6 +2,7 @@
 
 namespace App\Domain\Notifications\Channels;
 
+use App\Domain\Notifications\Logs\DeliveryStatus;
 use App\Domain\Notifications\Logs\SmsLog;
 use App\Domain\Notifications\MedikromNotification;
 use App\Domain\Notifications\Sms\InvalidSmsRecipient;
@@ -43,6 +44,10 @@ final class SmsChannel
 
         $log = SmsLog::open($notificationId, $notification->event(), $phone, $locale, $sms->segments, self::provider($gateway), $notification->workspace);
 
+        if ($log->status === DeliveryStatus::Sent) {
+            return null;
+        }
+
         try {
             $result = $gateway->send(new SmsMessage(
                 to: $phone,
@@ -53,13 +58,18 @@ final class SmsChannel
                 senderId: config('notifications.sms.sender_id'),
             ));
         } catch (Throwable $e) {
-            $log->recordFailure($e instanceof SmsSendFailed ? $e->errorCode : class_basename($e));
+            $log->recordFailure($e instanceof SmsSendFailed ? $e->errorCode : class_basename($e), $notification);
 
             throw $e;
         }
 
-        $log->forceFill(['provider' => $result->provider])->markSent($result->messageId);
-        $notification->delivered($notifiable, 'sms', $log->id);
+        // The message is out: a bookkeeping failure must not make the queue resend it.
+        try {
+            $log->forceFill(['provider' => $result->provider])->markSent($result->messageId);
+            $notification->delivered($notifiable, 'sms', $log->id);
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return $result;
     }

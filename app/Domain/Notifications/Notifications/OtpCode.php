@@ -5,6 +5,7 @@ namespace App\Domain\Notifications\Notifications;
 use App\Domain\Audit\AuditAction;
 use App\Domain\Notifications\MedikromNotification;
 use App\Models\User;
+use DateTimeInterface;
 
 final class OtpCode extends MedikromNotification
 {
@@ -27,6 +28,18 @@ final class OtpCode extends MedikromNotification
     public function variables(): array
     {
         return ['code' => $this->code, 'minutes' => $this->minutes];
+    }
+
+    /** @return list<int> a code is useless after a minute or two: retry fast */
+    public function backoff(): array
+    {
+        return [5, 15, 30];
+    }
+
+    /** No attempt after the code has expired. */
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addMinutes($this->minutes);
     }
 
     public function smsVariables(): array

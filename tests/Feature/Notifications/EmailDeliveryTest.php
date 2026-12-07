@@ -61,14 +61,14 @@ it('sends an invitation email in the recipient language and logs it without the 
         ->and($row)->not->toContain('abc');
 });
 
-it('queues email with three tries and the configured backoff', function () {
+it('queues email with three tries and the fast OTP backoff', function () {
     Queue::fake();
 
     Notification::route('mail', 'guest@example.com')->notify(new OtpCode(code: '123456'));
 
     Queue::assertPushed(
         SendQueuedNotifications::class,
-        fn ($job) => $job->channels === ['mail'] && $job->tries === 3 && $job->backoff() === [30, 120, 600],
+        fn ($job) => $job->channels === ['mail'] && $job->tries === 3 && $job->backoff() === [5, 15, 30],
     );
 });
 
