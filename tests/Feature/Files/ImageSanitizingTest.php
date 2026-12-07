@@ -79,3 +79,38 @@ it('scans the original upload before re-encoding it', function () {
     expect(fn () => Files::store($upload, FilePurpose::DoctorPhoto))->toThrow(ValidationException::class)
         ->and(Storage::disk('private')->allFiles())->toBe([]);
 });
+
+/** A PNG header that declares the given size; getimagesize() reads only this. */
+function pngDeclaring(int $width, int $height): string
+{
+    $ihdr = pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0);
+
+    return "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.$ihdr.pack('N', crc32('IHDR'.$ihdr));
+}
+
+it('rejects images that decode into too many pixels', function (int $width, int $height) {
+    $path = tempnam(sys_get_temp_dir(), 'bomb');
+    file_put_contents($path, pngDeclaring($width, $height));
+
+    try {
+        ImageSanitizer::sanitize($path, 'image/png');
+        $this->fail('Expected the image to be rejected.');
+    } catch (ValidationException $e) {
+        expect($e->errors()[Files::FIELD][0])->toBe(__('files.image_too_large'));
+    }
+})->with([
+    'over 40 megapixels' => [7000, 7000],
+    'over 10,000 px wide' => [10_001, 10],
+    'over 10,000 px tall' => [10, 10_001],
+]);
+
+it('has the oversize message in both languages', function () {
+    expect(__('files.image_too_large', [], 'en'))->not->toBe('files.image_too_large')
+        ->and(__('files.image_too_large', [], 'bn'))->not->toBe('files.image_too_large');
+});
+
+it('refuses to store an image unchanged when GD cannot re-encode it outside local, testing and e2e', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(fn () => ImageSanitizer::sanitize(Uploads::png()->getRealPath(), 'image/gif'))->toThrow(ValidationException::class);
+});

@@ -7,11 +7,13 @@ use App\Domain\Files\FileAsset;
 use App\Domain\Files\FilePurpose;
 use App\Domain\Files\Files;
 use App\Domain\Files\FileScanner;
+use App\Domain\Files\Scanners\ClamAvScanner;
 use App\Domain\Files\Scanners\FakeScanner;
 use App\Domain\Files\Scanners\NoneScanner;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\Fixtures\Uploads;
@@ -160,6 +162,35 @@ it('refuses every upload with the none scanner in production', function () {
     expect(rejectionFor(fn () => Files::store(Uploads::pdf(), FilePurpose::DoctorVerification)))
         ->toBe(__('files.unavailable'))
         ->and(storedPaths())->toBe([]);
+});
+
+it('refuses every non-real scanner in production', function (FileScanner $scanner) {
+    app()->instance(FileScanner::class, $scanner);
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(rejectionFor(fn () => Files::store(Uploads::pdf(), FilePurpose::DoctorVerification)))
+        ->toBe(__('files.unavailable'))
+        ->and(storedPaths())->toBe([]);
+})->with([
+    'none' => fn () => new NoneScanner,
+    'fake' => fn () => new FakeScanner,
+]);
+
+it('reports which scanners really scan', function () {
+    expect((new NoneScanner)->isReal())->toBeFalse()
+        ->and((new FakeScanner)->isReal())->toBeFalse()
+        ->and((new ClamAvScanner('unix:///unused'))->isReal())->toBeTrue();
+});
+
+it('refuses to run inside a database transaction', function () {
+    DB::beginTransaction();
+
+    try {
+        expect(fn () => Files::store(Uploads::pdf(), FilePurpose::DoctorVerification))->toThrow(LogicException::class)
+            ->and(storedPaths())->toBe([]);
+    } finally {
+        DB::rollBack();
+    }
 });
 
 it('allows the none scanner in local, testing and e2e', function (string $environment) {

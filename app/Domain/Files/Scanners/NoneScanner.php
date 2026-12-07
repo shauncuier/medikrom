@@ -17,6 +17,11 @@ final class NoneScanner implements FileScanner
         return 'none';
     }
 
+    public function isReal(): bool
+    {
+        return false;
+    }
+
     public function scan(string $path): ScanResult
     {
         return ScanResult::clean();

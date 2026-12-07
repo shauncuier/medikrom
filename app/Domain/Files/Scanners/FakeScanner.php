@@ -21,6 +21,11 @@ final class FakeScanner implements FileScanner
         return 'fake';
     }
 
+    public function isReal(): bool
+    {
+        return false;
+    }
+
     public function scan(string $path): ScanResult
     {
         $contents = @file_get_contents($path);

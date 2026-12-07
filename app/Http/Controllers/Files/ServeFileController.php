@@ -30,6 +30,7 @@ final class ServeFileController extends Controller
         $response = $disk->response($file->path, $file->downloadName(), [
             'Content-Type' => $file->mime,
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
             'Cache-Control' => 'private, no-store',
         ]);
 

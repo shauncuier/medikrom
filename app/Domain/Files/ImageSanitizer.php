@@ -2,6 +2,7 @@
 
 namespace App\Domain\Files;
 
+use App\Domain\Files\Scanners\NoneScanner;
 use GdImage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -14,10 +15,14 @@ final class ImageSanitizer
 {
     private const JPEG_QUALITY = 90;
 
+    private const MAX_PIXELS = 40_000_000;
+
+    private const MAX_SIDE = 10_000;
+
     /**
-     * @return string|null re-encoded bytes, or null when the file is not an image or GD is unavailable
+     * @return string|null re-encoded bytes, or null when the file is not an image (or GD is unavailable in local/testing/e2e)
      *
-     * @throws ValidationException when the bytes claim to be an image but do not decode
+     * @throws ValidationException when the bytes do not decode, are oversized, cannot be re-encoded, or GD is missing outside local/testing/e2e
      */
     public static function sanitize(string $path, string $mime): ?string
     {
@@ -26,10 +31,18 @@ final class ImageSanitizer
         }
 
         if (! self::available($mime)) {
+            if (! app()->environment(NoneScanner::ENVIRONMENTS)) {
+                Log::critical('files.reencode_unavailable', ['mime' => $mime]);
+
+                throw ValidationException::withMessages([Files::FIELD => __('files.unavailable')]);
+            }
+
             Log::notice('files.reencode_skipped', ['mime' => $mime]);
 
             return null;
         }
+
+        self::assertDimensionsAllowed($path);
 
         $bytes = file_get_contents($path);
         $image = $bytes === false ? false : @imagecreatefromstring($bytes);
@@ -42,7 +55,27 @@ final class ImageSanitizer
             $image = self::orient($image, self::orientation($path));
         }
 
-        return self::encode($image, $mime);
+        $encoded = self::encode($image, $mime);
+
+        if ($encoded === '') {
+            throw ValidationException::withMessages([Files::FIELD => __('files.invalid')]);
+        }
+
+        return $encoded;
+    }
+
+    /** @throws ValidationException before GD allocates memory for a decompression bomb */
+    private static function assertDimensionsAllowed(string $path): void
+    {
+        $size = @getimagesize($path);
+
+        if ($size === false) {
+            throw ValidationException::withMessages([Files::FIELD => __('files.invalid')]);
+        }
+
+        if ($size[0] > self::MAX_SIDE || $size[1] > self::MAX_SIDE || $size[0] * $size[1] > self::MAX_PIXELS) {
+            throw ValidationException::withMessages([Files::FIELD => __('files.image_too_large')]);
+        }
     }
 
     private static function available(string $mime): bool
@@ -89,13 +122,14 @@ final class ImageSanitizer
         return $rotated === false ? $image : $rotated;
     }
 
+    /** @return string the encoded bytes, or '' when the encoder failed */
     private static function encode(GdImage $image, string $mime): string
     {
         imagesavealpha($image, true);
         ob_start();
 
         try {
-            match ($mime) {
+            $ok = match ($mime) {
                 'image/png' => imagepng($image),
                 'image/webp' => imagewebp($image),
                 default => imagejpeg($image, null, self::JPEG_QUALITY),
@@ -104,6 +138,6 @@ final class ImageSanitizer
             $bytes = (string) ob_get_clean();
         }
 
-        return $bytes;
+        return $ok ? $bytes : '';
     }
 }

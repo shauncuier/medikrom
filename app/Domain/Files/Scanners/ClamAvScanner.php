@@ -37,6 +37,11 @@ final class ClamAvScanner implements FileScanner
         return 'clamav';
     }
 
+    public function isReal(): bool
+    {
+        return true;
+    }
+
     public function scan(string $path): ScanResult
     {
         $file = @fopen($path, 'rb');

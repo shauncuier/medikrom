@@ -29,7 +29,8 @@ Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('workspaces.current.store');
 
-// Signature first: a tampered or expired link is refused before anything else is looked at.
+// The signed middleware is listed before auth, so a tampered or expired link is refused before the
+// session is consulted; the controller then authorizes the file itself.
 Route::get('files/{file}', ServeFileController::class)
     ->middleware(['signed', 'auth'])
     ->name('files.show');

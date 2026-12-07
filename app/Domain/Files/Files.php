@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use Throwable;
 
 /**
@@ -27,7 +28,10 @@ final class Files
 {
     public const FIELD = 'file';
 
-    /** @throws ValidationException */
+    /**
+     * @throws ValidationException
+     * @throws LogicException when called inside a database transaction
+     */
     public static function store(
         UploadedFile $file,
         FilePurpose $purpose,
@@ -35,6 +39,10 @@ final class Files
         ?Workspace $workspace = null,
         ?User $actor = null,
     ): FileAsset {
+        if (DB::transactionLevel() > 0) {
+            throw new LogicException('Files::store must not run inside a database transaction: a rollback would drop the malware audit row and orphan the stored file.');
+        }
+
         $scanner = app(FileScanner::class);
         self::ensureRealScanner($scanner);
         [$source, $mime] = self::validated($file, $purpose);
@@ -42,7 +50,7 @@ final class Files
         $scan = $scanner->scan($source);
 
         if (! $scan->isClean()) {
-            // Recorded outside any transaction of ours; a caller's rolled-back transaction would drop it.
+            // store() refuses to run inside a transaction, so this audit row cannot be rolled back.
             Audit::record(AuditAction::SecurityMalwareBlocked, $owner, array_filter([
                 'purpose' => $purpose->value,
                 'reason' => $scan->status->value,
@@ -97,10 +105,10 @@ final class Files
         return URL::temporarySignedRoute('files.show', now()->addMinutes($minutes), ['file' => $file->getKey()]);
     }
 
-    /** @throws ValidationException when no real scanner is configured outside local/testing/e2e */
+    /** @throws ValidationException when a non-real scanner is configured outside local/testing/e2e */
     private static function ensureRealScanner(FileScanner $scanner): void
     {
-        if ($scanner instanceof NoneScanner && ! app()->environment(NoneScanner::ENVIRONMENTS)) {
+        if (! $scanner->isReal() && ! app()->environment(NoneScanner::ENVIRONMENTS)) {
             Log::critical('files.scanner_missing', ['environment' => app()->environment()]);
 
             throw self::reject('files.unavailable');

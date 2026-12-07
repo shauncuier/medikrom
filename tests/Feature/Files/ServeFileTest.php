@@ -38,7 +38,8 @@ it('serves the owner their verification file inline with safe headers', function
     $response->assertOk()
         ->assertHeader('Content-Type', 'application/pdf')
         ->assertHeader('Content-Disposition', 'inline; filename="doctor_verification.pdf"')
-        ->assertHeader('X-Content-Type-Options', 'nosniff');
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Content-Security-Policy', "sandbox; default-src 'none'");
 
     expect($response->headers->getCacheControlDirective('no-store'))->toBeTrue()
         ->and($response->headers->getCacheControlDirective('private'))->toBeTrue()
