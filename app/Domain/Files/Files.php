@@ -35,7 +35,8 @@ final class Files
         ?Workspace $workspace = null,
         ?User $actor = null,
     ): FileAsset {
-        $scanner = self::scanner();
+        $scanner = app(FileScanner::class);
+        self::ensureRealScanner($scanner);
         [$source, $mime] = self::validated($file, $purpose);
 
         $scan = $scanner->scan($source);
@@ -97,17 +98,13 @@ final class Files
     }
 
     /** @throws ValidationException when no real scanner is configured outside local/testing/e2e */
-    private static function scanner(): FileScanner
+    private static function ensureRealScanner(FileScanner $scanner): void
     {
-        $scanner = app(FileScanner::class);
-
         if ($scanner instanceof NoneScanner && ! app()->environment(NoneScanner::ENVIRONMENTS)) {
             Log::critical('files.scanner_missing', ['environment' => app()->environment()]);
 
             throw self::reject('files.unavailable');
         }
-
-        return $scanner;
     }
 
     /**

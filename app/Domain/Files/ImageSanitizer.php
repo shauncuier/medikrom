@@ -91,11 +91,12 @@ final class ImageSanitizer
 
     private static function encode(GdImage $image, string $mime): string
     {
+        imagesavealpha($image, true);
         ob_start();
 
         try {
             match ($mime) {
-                'image/png' => imagesavealpha($image, true) && imagepng($image),
+                'image/png' => imagepng($image),
                 'image/webp' => imagewebp($image),
                 default => imagejpeg($image, null, self::JPEG_QUALITY),
             };

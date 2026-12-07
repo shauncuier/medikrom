@@ -10,6 +10,10 @@ use Illuminate\Http\UploadedFile;
  */
 final class Uploads
 {
+    /**
+     * @param  positive-int  $width
+     * @param  positive-int  $height
+     */
     public static function jpeg(int $width = 40, int $height = 20, string $name = 'photo.jpg'): UploadedFile
     {
         return self::file(self::jpegBytes($width, $height), $name, 'image/jpeg');
@@ -40,7 +44,12 @@ final class Uploads
         return self::file($bytes, $name, 'image/jpeg');
     }
 
-    /** A JPEG whose EXIF block carries GPS coordinates and the given orientation. */
+    /**
+     * A JPEG whose EXIF block carries GPS coordinates and the given orientation.
+     *
+     * @param  positive-int  $width
+     * @param  positive-int  $height
+     */
     public static function jpegWithGps(int $width = 40, int $height = 20, int $orientation = 1): UploadedFile
     {
         $jpeg = self::jpegBytes($width, $height);
@@ -58,6 +67,10 @@ final class Uploads
         return new UploadedFile($path, $name, $clientMime, null, true);
     }
 
+    /**
+     * @param  positive-int  $width
+     * @param  positive-int  $height
+     */
     private static function jpegBytes(int $width, int $height): string
     {
         $image = imagecreatetruecolor($width, $height);
