@@ -10,4 +10,7 @@ enum AuditAction: string
     case TenancySystem = 'tenancy.system';
     case WorkspaceSwitch = 'workspace.switch';
     case SecurityCrossTenantDenied = 'security.cross_tenant_denied';
+    case FileStored = 'file.stored';
+    case FileViewed = 'file.viewed';
+    case SecurityMalwareBlocked = 'security.malware_blocked';
 }

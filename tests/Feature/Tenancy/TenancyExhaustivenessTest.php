@@ -2,6 +2,7 @@
 
 use App\Domain\Audit\AuditLog;
 use App\Domain\Doctors\Models\PracticeMember;
+use App\Domain\Files\FileAsset;
 use App\Domain\Organizations\Models\OrganizationMember;
 use App\Domain\Tenancy\BelongsToTenant;
 use App\Domain\Tenancy\TenantBuilder;
@@ -18,6 +19,7 @@ final class TenancyExhaustivenessTest
         OrganizationMember::class => 'Membership row: resolves which organizations a user may enter, read before any tenant context exists.',
         PracticeMember::class => 'Membership row: resolves which practices a user may enter, read before any tenant context exists.',
         AuditLog::class => 'Platform-wide log; rows may have no workspace; read only via Tenancy::system().',
+        FileAsset::class => 'Platform-level upload; rows may have no workspace; read only through FileAssetPolicy and signed URLs.',
     ];
 
     public const TENANT_COLUMNS = ['organization_id', 'practice_doctor_id', 'patient_id'];
