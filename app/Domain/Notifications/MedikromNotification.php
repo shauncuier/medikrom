@@ -10,6 +10,7 @@ use App\Domain\Tenancy\Workspace;
 use App\Models\User;
 use App\Support\Phone;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -19,7 +20,7 @@ use Illuminate\Notifications\Notification;
  * Base for every Medikrom message. SMS and email are queued with retries; the inbox row is written at once.
  * Templates live in lang/{en,bn}/notifications.php under events.<event>.
  */
-abstract class MedikromNotification extends Notification implements ShouldQueue
+abstract class MedikromNotification extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
@@ -32,6 +33,9 @@ abstract class MedikromNotification extends Notification implements ShouldQueue
     public const GUEST_LOCALE = 'bn';
 
     public int $tries = self::TRIES;
+
+    /** Seconds one attempt may run; kept below the queue's retry_after (90) so a slow send is never picked up twice. */
+    public int $timeout = 60;
 
     /** Captured at dispatch: queued jobs run without the request's tenant or user. */
     public ?string $workspace = null;
