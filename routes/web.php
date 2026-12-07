@@ -25,7 +25,7 @@ Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {
     Route::get('workspaces', [WorkspaceController::class, 'index'])->name('workspaces.index');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::patch('notifications/{notification}', [NotificationController::class, 'update'])->name('notifications.update');
+    Route::patch('notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification')->name('notifications.update');
     Route::post('notifications/read-all', [ReadAllNotificationsController::class, 'store'])->name('notifications.read-all.store');
 });
 

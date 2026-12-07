@@ -36,6 +36,11 @@ final class InvitationSent extends MedikromNotification
         return ['workspace', 'link'];
     }
 
+    public function secretVariables(): array
+    {
+        return ['link'];
+    }
+
     public function maxSmsSegments(): int
     {
         return 2;

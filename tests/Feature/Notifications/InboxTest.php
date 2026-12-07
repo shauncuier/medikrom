@@ -25,7 +25,7 @@ it('writes the inbox row at once with the event and variables, not rendered text
     expect($row->type)->toBe('invitation.sent')
         ->and($row->data)->toBe([
             'event' => 'invitation.sent',
-            'variables' => ['workspace' => 'Demo Clinic', 'inviter' => 'Dr. Rahman', 'link' => 'https://medikrom.test/i/abc'],
+            'variables' => ['workspace' => 'Demo Clinic', 'inviter' => 'Dr. Rahman'],
         ]);
 });
 
@@ -106,4 +106,16 @@ it('cannot mark another user\'s notification read', function () {
     $this->actingAs(User::factory()->create())->patch(route('notifications.update', $notification->id))->assertNotFound();
 
     expect($notification->fresh()->read_at)->toBeNull();
+});
+
+it('keeps the invitation link out of the inbox row', function () {
+    $user = User::factory()->create();
+
+    invite($user);
+
+    expect(json_encode($user->notifications()->sole()->data))->not->toContain('medikrom.test/i/abc');
+});
+
+it('answers 404 for a notification id that is not a uuid', function () {
+    $this->actingAs(User::factory()->create())->patch('/notifications/not-a-uuid')->assertNotFound();
 });

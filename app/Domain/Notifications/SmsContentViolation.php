@@ -23,4 +23,9 @@ final class SmsContentViolation extends LogicException
     {
         return new self("Event [{$event}] SMS in [{$locale}] needs {$segments} segment(s); {$allowed} allowed.");
     }
+
+    public static function requiredVariableDropped(string $event, string $variable): self
+    {
+        return new self("Event [{$event}] SMS is too long and truncating would drop a required {$variable}; shorten the template.");
+    }
 }

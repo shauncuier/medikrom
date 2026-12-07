@@ -116,15 +116,28 @@ it('truncates in production without cutting a variable and appends the link', fu
         ->and($sms->segments)->toBe(1);
 });
 
-it('drops a whole variable rather than cutting through it in production', function () {
+it('throws in production rather than drop a required variable like the code', function () {
     app()->detectEnvironment(fn () => 'production');
     smsTemplate('en', str_repeat('x', 150).' :code');
 
-    $sms = SmsContentGuard::render(new GuardProbeNotification(['code' => 'ABCDEFGHIJKLMNOP'], ['code']), 'en');
+    SmsContentGuard::render(new GuardProbeNotification(['code' => 'ABCDEFGHIJKLMNOP'], ['code']), 'en');
+})->throws(SmsContentViolation::class);
 
-    expect($sms->body)->toBe(str_repeat('x', 150))
-        ->and($sms->body)->not->toContain('ABC');
+it('still drops the event link in production because it is appended after the cut', function () {
+    app()->detectEnvironment(fn () => 'production');
+    smsTemplate('en', str_repeat('x', 150).' :link');
+
+    $sms = SmsContentGuard::render(new GuardProbeNotification(['link' => 'https://m.test/s/1'], ['link'], link: 'https://m.test/s/1'), 'en');
+
+    expect($sms->body)->toEndWith(' https://m.test/s/1')
+        ->and($sms->segments)->toBe(1);
 });
+
+it('sees placeholders with capitals and digits and refuses unknown ones', function () {
+    smsTemplate('en', 'Code :Code2 now');
+
+    SmsContentGuard::render(new GuardProbeNotification(['code' => '123'], ['code']), 'en');
+})->throws(SmsContentViolation::class);
 
 it('keeps real OTP messages inside one segment in both languages', function (string $locale) {
     $sms = SmsContentGuard::render(new OtpCode(code: '123456', minutes: 10), $locale);
