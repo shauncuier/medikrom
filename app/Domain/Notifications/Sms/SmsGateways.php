@@ -6,9 +6,6 @@ use InvalidArgumentException;
 
 final class SmsGateways
 {
-    /** Only the log driver may run here, so local, test and e2e runs can never message a real number. */
-    private const LOG_ONLY_ENVIRONMENTS = ['local', 'testing', 'e2e'];
-
     /** @var array<string, class-string<SmsGateway>> */
     private const DRIVERS = [
         'log' => LogSmsGateway::class,
@@ -18,7 +15,8 @@ final class SmsGateways
     {
         $driver = (string) config('notifications.sms.driver', 'log');
 
-        if ($driver !== 'log' && app()->environment(self::LOG_ONLY_ENVIRONMENTS)) {
+        // Allow-list: only production may use a real driver, so any other environment name (staging, qa, ...) can never message a real number.
+        if ($driver !== 'log' && ! app()->isProduction()) {
             throw UnsafeSmsDriver::for($driver, (string) app()->environment());
         }
 

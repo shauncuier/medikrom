@@ -43,7 +43,7 @@ it('refuses a non-log driver outside production', function (string $environment)
     app()->forgetInstance(SmsGateway::class);
 
     app(SmsGateway::class);
-})->with(['local', 'testing', 'e2e'])->throws(UnsafeSmsDriver::class);
+})->with(['local', 'testing', 'e2e', 'staging'])->throws(UnsafeSmsDriver::class);
 
 it('refuses an unknown driver in production', function () {
     app()->detectEnvironment(fn () => 'production');
