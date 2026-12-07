@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CurrentWorkspaceController;
+use App\Http\Controllers\Files\ServeFileController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -27,5 +28,10 @@ Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {
 Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('workspaces.current.store');
+
+// Signature first: a tampered or expired link is refused before anything else is looked at.
+Route::get('files/{file}', ServeFileController::class)
+    ->middleware(['signed', 'auth'])
+    ->name('files.show');
 
 require __DIR__.'/settings.php';

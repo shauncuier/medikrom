@@ -3,6 +3,8 @@
 namespace App\Domain\Files;
 
 use App\Domain\Files\Policies\FileAssetPolicy;
+use App\Domain\Tenancy\Workspace;
+use App\Domain\Tenancy\WorkspaceType;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -59,6 +61,15 @@ class FileAsset extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function workspace(): ?Workspace
+    {
+        return match (true) {
+            $this->organization_id !== null => new Workspace(WorkspaceType::Organization, $this->organization_id),
+            $this->practice_doctor_id !== null => new Workspace(WorkspaceType::Practice, $this->practice_doctor_id),
+            default => null,
+        };
     }
 
     /** Download name: the purpose, never the uploader's original filename. */
