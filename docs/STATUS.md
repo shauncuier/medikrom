@@ -20,9 +20,21 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
 
 Spec: `docs/superpowers/specs/SPEC-identity.md` (implementation notes list the deviations). One "Mobile number or email" field for sign-up, sign-in and forgot password (`01…`, `+880…` and Bangla digits accepted). Phone sign-up sends a 6-digit SMS code (`OtpService`: hashed code and number in `otp_codes`, 10 min, 5 attempts, resend after 60 s, 5 sends/hour per number and per IP, 30 checks/10 min per IP) and gates the app behind `/verify-phone`; email sign-up keeps Fortify's link. Lockout after 5 wrong passwords for 15 minutes (unknown accounts lock the same way, in the cache), per-IP login limit 10/min. Phone password reset by SMS code; every reset and password change revokes other sessions and rotates the remember-me token. Settings → Sessions lists and revokes devices. Staff (workspace members, doctors, super admins) must have 2FA or a passkey when `security.require_mfa_for_staff` is on (default: production only). Users get OTPs by SMS (`routeNotificationForSms`); the BD-number check stays in `via()`. Audited: `auth.login`, `auth.logout` (also clears `df_tenant`), `security.login_locked`, `auth.password_reset`, `auth.password_changed`, `auth.session_revoked`, `auth.phone_verified`. Local/e2e OTPs are readable through `SMS_DRIVER=outbox` and `/dev/sms-outbox` (never in production).
 
+## Module: workspaces (done 2026-12-09)
+
+Spec: `docs/superpowers/specs/SPEC-workspaces.md` (implementation notes list the deviations). Signed-in, verified accounts with no workspace see **I am a doctor** / **I work for a doctor** on the dashboard. The doctor wizard (two steps, resumable) creates the doctor profile (name EN/BN, BMDC number, main specialty), the practice with the doctor as `PRACTICE_OWNER`, the `DOCTOR` platform role and the `df_tenant` cookie; BMDC numbers are unique however they are written (`bmdc_key`). Settings → Staff (`member:manage`) lists members (masked contacts) and open invitations, invites by mobile number or email (RECEPTIONIST, role cards explain what each role sees), resends (owner retypes the number; new token) and revokes; owners change roles and remove members. Settings → Practice renames the practice (`tenant:update`) and lets any member leave. `/invitations/{token}`: 40-character CSPRNG token stored as SHA-256, 7 days, single use, bound to the invited phone/email (verified), 20 pending and 10 sends/hour per workspace, explicit Join POST, `no-referrer`. Last owner cannot leave, be removed or be demoted. Audited: `workspace.practice_created`, `security.bmdc_duplicate`, `workspace.invitation_created/resent/revoked`, `workspace.member_joined`, `workspace.member_removed`, `workspace.role_changed`, `security.invitation_mismatch`.
+
 ## Known gaps
 
 - SMS provider not chosen: log driver only (D5).
+- Workspaces follow-ups:
+    - Staff, invitations and practice settings are practice-only; organization workspaces get 404 there until `organizations`.
+    - Invitation recipients are stored only as a hash, so the invitee types their number at sign-up (no prefill) and the owner retypes it to resend.
+    - Invitation SMS now allows 3 Unicode segments (practice name ≤ 60 characters + 40-character link); SMS cost per invite rises accordingly.
+    - Practice renames are not audited; a doctor who already works as a receptionist elsewhere cannot create an own practice yet (onboarding requires no workspace).
+    - The last-owner check locks owner rows with `lockForUpdate`, a no-op on SQLite; re-prove concurrent demotion on PostgreSQL (Phase 4).
+    - Doctors must still add MFA after onboarding when `security.require_mfa_for_staff` is on (production): they are sent to Settings → Security on the next request.
+    - Invitation links reach any device the SMS is forwarded to; the binding to the verified number is what stops a forwarded link being used by someone else.
 - Notifications follow-ups:
     - A row left `queued` by a crashed or timed-out job is marked `failed` (`stale`) by `notifications:fail-stale` after 20 minutes; the scheduler must run in production.
     - Production SMS over the segment limit drops only the event link and re-appends it; any other variable that would be cut throws. No alert yet.
@@ -100,4 +112,4 @@ Spec: `docs/superpowers/specs/SPEC-identity.md` (implementation notes list the d
 ## Verification
 
 - Visual check done 2026-12-07 with Playwright at 360 px: login EN/BN, workspace switcher, dark mode, no horizontal overflow.
-- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke and `e2e/auth.spec.ts`) are green (2026-12-09 after identity fix wave 2: 712 Pest tests, 31 Playwright tests).
+- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke, `e2e/auth.spec.ts`, `e2e/onboarding.spec.ts`) are green (2026-12-09 after workspaces: 790 Pest tests, 34 Playwright tests). One full e2e run had a transient axe colour-contrast failure on the `/dev/components` bn dark sheet (not touched by workspaces); it passed on rerun.
