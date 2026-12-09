@@ -382,6 +382,7 @@ return [
             'mfa_required' => 'Turn on two-factor authentication or add a passkey in Settings → Security before inviting staff.',
             'workspace_daily_limit' => 'This practice has sent too many invitations today. Try again tomorrow.',
             'recipient_daily_limit' => 'This number or email has had too many invitations today. Try again tomorrow.',
+            'try_again' => 'Something changed while sending. Try again.',
             'founder' => 'The doctor who founded this practice always stays its owner.',
             'last_owner' => 'A practice needs at least one owner. Make someone else an owner first.',
         ],

@@ -10,6 +10,7 @@ use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Notifications\Notifications\InvitationSent;
 use App\Domain\Workspaces\ActionRefused;
+use App\Domain\Workspaces\SafeName;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -49,11 +50,16 @@ final class InviteMember
         try {
             $invitation = $this->persist($open, $recipient, $role, $inviter, $token);
         } catch (UniqueConstraintViolationException) {
-            // A concurrent invite for the same recipient created the open row first: rotate that one.
-            $invitation = $this->persist(
-                Invitation::query()->open()->where('recipient_hash', $recipient->hash())->first(),
-                $recipient, $role, $inviter, $token,
-            );
+            // A concurrent invite for the same recipient created the open row first: rotate that one
+            // (or, if it is already gone again, create it once more). A second clash is refused.
+            try {
+                $invitation = $this->persist(
+                    Invitation::query()->open()->where('recipient_hash', $recipient->hash())->first(),
+                    $recipient, $role, $inviter, $token,
+                );
+            } catch (UniqueConstraintViolationException) {
+                throw new ActionRefused('app.staff.errors.try_again');
+            }
         }
 
         $this->send($practice, $inviter, $recipient, $token);
@@ -190,7 +196,9 @@ final class InviteMember
 
         Notification::route($channel, $recipient->address)->notify(new InvitationSent(
             $practice->workspaceName(),
-            $inviter->name,
+            // The account name is free text the inviter chose; if it could carry a link or a number,
+            // the email names the practice instead (the SMS never names the inviter).
+            SafeName::isSafe($inviter->name) ? $inviter->name : $practice->workspaceName(),
             route('invitations.show', $token),
         ));
     }
