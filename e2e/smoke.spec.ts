@@ -9,7 +9,7 @@ const loginHeading = {
 
 async function signIn(page: Page, email: string) {
     await page.goto('/login');
-    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Mobile number or email').fill(email);
     await page.getByRole('textbox', { name: 'Password' }).fill('password');
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL('**/dashboard');
@@ -57,7 +57,7 @@ test('text inputs are at least 16 px at tablet width and up', async ({
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto('/login');
     const fontSize = await page
-        .getByLabel('Email address')
+        .getByLabel('Mobile number or email')
         .evaluate((el) => getComputedStyle(el).fontSize);
     expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
 });

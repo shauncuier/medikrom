@@ -16,6 +16,10 @@ Spec: `docs/superpowers/specs/SPEC-notifications.md`. Laravel notifications with
 
 Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real file type (finfo), size and purpose rules, scans before storing (`FileScanner`: `clamav`, `fake`, `none`), re-encodes images with GD (drops EXIF/GPS and appended data, applies orientation, rejects over 40 MP or 10,000 px a side), stores privately at `{purpose}/{uuid7}` and audits `file.stored`, `file.viewed`, `security.malware_blocked`. Files are served only through short-lived signed URLs with the policy re-checked on every request (`nosniff`, `private, no-store`, CSP sandbox).
 
+## Module: identity (done 2026-12-09)
+
+Spec: `docs/superpowers/specs/SPEC-identity.md` (implementation notes list the deviations). One "Mobile number or email" field for sign-up, sign-in and forgot password (`01…`, `+880…` and Bangla digits accepted). Phone sign-up sends a 6-digit SMS code (`OtpService`: hashed code and number in `otp_codes`, 10 min, 5 attempts, resend after 60 s, 5 sends/hour per number and per IP, 30 checks/10 min per IP) and gates the app behind `/verify-phone`; email sign-up keeps Fortify's link. Lockout after 5 wrong passwords for 15 minutes (unknown accounts lock the same way, in the cache), per-IP login limit 10/min. Phone password reset by SMS code; every reset and password change revokes other sessions and rotates the remember-me token. Settings → Sessions lists and revokes devices. Staff (workspace members, doctors, super admins) must have 2FA or a passkey when `security.require_mfa_for_staff` is on (default: production only). Users get OTPs by SMS (`routeNotificationForSms`); the BD-number check stays in `via()`. Audited: `auth.login`, `auth.logout` (also clears `df_tenant`), `security.login_locked`, `auth.password_reset`, `auth.password_changed`, `auth.session_revoked`, `auth.phone_verified`. Local/e2e OTPs are readable through `SMS_DRIVER=outbox` and `/dev/sms-outbox` (never in production).
+
 ## Known gaps
 
 - SMS provider not chosen: log driver only (D5).
@@ -23,7 +27,7 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
     - A row left `queued` by a crashed or timed-out job is marked `failed` (`stale`) by `notifications:fail-stale` after 20 minutes; the scheduler must run in production.
     - Production SMS over the segment limit drops only the event link and re-appends it; any other variable that would be cut throws. No alert yet.
     - Recipient hashes use `APP_KEY`; rotating it breaks lookups by recipient (a dedicated pepper is a follow-up).
-    - Users have no phone number yet, so signed-in users get OTP codes by email only; `identity` adds the phone and the `sms` route.
+    - ~~Users have no phone number yet~~: done in `identity` (accounts with a phone get OTPs by SMS only; email-only accounts by email).
     - `sms_logs` / `email_logs` reads are not yet restricted to `Tenancy::system()` (no reader exists until `admin-console`).
     - Inbox shows all unread and the newest 50 read notifications; no pagination yet.
 
@@ -36,10 +40,31 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
     - Every inline load writes a `file.viewed` row (repeats and HEAD requests included).
     - All practice members can read signature images; consider restricting by role. Patient attachments must add tenant scoping before reusing `FileAsset` queries.
 
+- Identity follow-ups:
+    - The password rule follows the spec (8–128, letter + number, breach check in production), which is weaker than the starter kit's old production rule (12, mixed case, symbols). Owner to confirm.
+    - Changing the phone number (with an SMS code to the new number) and adding/removing an email in settings are not built; the phone is read-only.
+    - ~~Unverified phone accounts are never purged~~: fix wave 1. A phone account unverified for 24 hours with no workspace membership, platform role or doctor profile is replaced by a new sign-up for its number and purged daily (`users:purge-unverified-phones`; the scheduler must run). Deletes re-apply the scope, so an account verified meanwhile survives; each deletion is audited `user.unverified_phone_purged` (`trigger`: `signup` or `schedule`). Accepted: staleness counts from `created_at`, so a resent code does not extend the 24 hours.
+    - Revoking one session signs out remember-me cookies everywhere (token rotation); a per-device remember token would be finer.
+    - Sessions list needs the database session driver (`SESSION_DRIVER=database`); other drivers show an empty list. Production web requests log a critical message (at most once an hour) when it is not set; the app still boots, so a misconfiguration cannot take the site down (`SessionDriverCheck`).
+    - `RequireStaffMfa` runs up to four small queries per signed-in request while the setting is on; `isStaff()` is now worked out once per request (`StaffMfa::isStaff`), not cached across requests.
+    - The app's default screen language is still English; the approved mockups show Bangla first.
+    - Admin MFA reset and an admin UI for `security.require_mfa_for_staff` wait for `admin-console`.
+    - The migration making `users.email` nullable is not reverted by `down()` (it cannot be once phone-only rows exist).
+    - `otp_codes` rows are pruned daily (`model:prune`, scheduler must run); `otp_codes` and rate-limit keys use `APP_KEY` hashes, so rotating it invalidates pending codes.
+    - Security fix wave 1 (2026-12-09):
+        - A phone account counts as verified only after its SMS code (a verified email no longer verifies it). Until then it cannot add or change an email, register a passkey or turn on two-factor (`RequireProvenPhone`, profile update).
+        - A phone reset that proves a never-verified number deletes passkeys, turns off two-factor, clears any email (verified or not: it was attached before anyone proved the number), revokes every session and rotates the remember-me token; audited `security.unproven_credentials_cleared` with counts only.
+        - Sign-up is limited to 5 POSTs a minute per IP (`register` limiter, `SECURITY_REGISTER_ATTEMPTS_PER_MINUTE`; Playwright raises it to 120).
+        - Unknown sign-in identifiers and locked accounts (known or unknown) check a dummy hash made once with the configured hasher and cost (cached per hashing config), so every sign-in path does exactly one hash check.
+        - Wrong passwords on real accounts and unknown identifiers both stop counting once the last failure is 15 minutes old (`users.last_failed_at`, cache key `:last`; a count with no `last_failed_at` has expired). Five failures less than 15 minutes apart still lock. Real-account failures are counted with a compare-and-swap, so parallel failures are not lost and only one applies the lock.
+        - OTP sends claim the 60 s wait and the hourly caps with atomic increments (a refused claim gives back what it took) and add a daily cap per number (10, `SECURITY_OTP_SENDS_PER_DAY`).
+        - Rotating the remember-me token (password change, revoking sessions) re-issues this device's remember-me cookie if it had one.
+    - **Accepted risk: lockout as denial of service.** Anyone who knows a phone number or email can lock that account for 15 minutes with 5 wrong passwords, and keep it locked (the per-IP limit slows but does not stop a distributed attacker). Accepted for V1 because the lockout is the per-account defence against guessing and the phone reset still works while locked. Suggested mitigation when it shows up in support: lock per account+IP (or account+device cookie) instead of per account, keep a looser per-account cap, and let a signed-in device or a passkey bypass the lock; alert on many lockouts of one account.
+    - **Release blocker — trusted proxies:** `TRUSTED_PROXIES` (comma-separated addresses, or `*`) feeds `config/trustedproxy.php`, which Laravel's TrustProxies middleware reads per request. Empty trusts no proxy (also on Forge/Vapor/Cloud), so `X-Forwarded-For` cannot change the IP used by the sign-in, sign-up and OTP limiters or audit `ip_hash`. Production behind a load balancer must set it, or every request appears to come from the balancer and the per-IP limits become global; production logs a critical message (at most once an hour) when a request carries `X-Forwarded-For` while it is empty (`WarnUntrustedForwarding`). Config is used instead of `$middleware->trustProxies(at: ...)` because bootstrap/app.php runs before `.env` is loaded.
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.
 - `audit_logs`: the production runtime DB user must lack UPDATE/DELETE on `audit_logs` (Phase 10).
-- Configure trusted proxies before relying on `ip_hash` behind a load balancer.
+- Configure trusted proxies (`TRUSTED_PROXIES`) before relying on `ip_hash` or per-IP limits behind a load balancer.
 - Rotating `APP_KEY` changes future `ip_hash` values (no correlation across a rotation).
 - The PostgreSQL append-only trigger, the JSON `::text` compare and the TRUNCATE trigger are written but untested until CI runs PostgreSQL.
 - Tenant isolation escape hatches (explicit, review on sight): `DB::table()` on tenant tables, `->toBase()` / `->getQuery()` on a tenant builder, and `withoutGlobalScopes()` (reads only; `TenantBuilder` still confines writes outside `Tenancy::system()`). `scripts/check-raw-sql.sh` fails CI on `DB::table()`, the `DB::` write helpers, raw clauses and `toBase()` / `getQuery()` outside `app/Support/Database/` and `TenantBuilder.php`.
@@ -52,7 +77,7 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
 - Go module skeletons are deferred: Go is not installed; they are needed in Phase 5/6.
 - The Inertia client sends the workspace a tab is showing as `X-Tenant` on every request (`resources/js/lib/tenant-header.ts`), so switching in another tab cannot redirect this tab's writes; the switch, locale and logout requests are sent without it. A tab whose workspace membership was revoked gets 404 until it reloads.
 - The in-app browser pane cannot load the Vite dev server (127.0.0.1:5174); use the built assets or Playwright.
-- The e2e server sets `APP_ENV=e2e` so Laravel ignores `public/hot` and serves built assets; run `npm run build` before `npm run e2e`. The server runs `php artisan e2e:reset`, which refuses to wipe anything but `database/e2e.sqlite` (dedicated `e2e` connection, no `DB_URL`).
+- The e2e server sets `APP_ENV=e2e` so Laravel ignores `public/hot` and serves built assets; run `npm run build` before `npm run e2e`. The server runs `php artisan e2e:reset`, which refuses to wipe anything but `database/e2e.sqlite` (dedicated `e2e` connection, no `DB_URL`). It also sets `SMS_DRIVER=outbox`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, MFA-for-staff off and 120 sign-ins/min per IP, so rate limits and OTPs start clean on every run.
 - Demo accounts (`*@example.com`, password `password`, `users.is_demo`) are seeded only in local, testing and e2e, or with `SEED_DEMO=true`.
 - Bangla copy on the welcome page needs native review: the headline "সুশৃঙ্খলভাবে" feels stiff (consider গোছানো/গুছিয়ে), the subhead should say "সহকারীদের" (plural), "ধীর ইন্টারনেট" should become "ধীরগতির ইন্টারনেট", and the bn ghost-button label "স্বচ্ছ" is a stretch.
 - Base Input/Select/Toggle/Checkbox are below 44 px by default; call sites add `min-h-11` (decide a default in Phase 4A).
@@ -75,4 +100,4 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
 ## Verification
 
 - Visual check done 2026-12-07 with Playwright at 360 px: login EN/BN, workspace switcher, dark mode, no horizontal overflow.
-- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke) are green.
+- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke and `e2e/auth.spec.ts`) are green (2026-12-09 after identity fix wave 2: 712 Pest tests, 31 Playwright tests).

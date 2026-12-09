@@ -47,6 +47,29 @@ class UserFactory extends Factory
     }
 
     /**
+     * A phone account (no email) whose number has been verified.
+     */
+    public function withPhone(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => null,
+            'email_verified_at' => null,
+            'phone' => '+88017'.fake()->unique()->numerify('########'),
+            'phone_verified_at' => now(),
+        ]);
+    }
+
+    /**
+     * A phone account that has not entered its SMS code yet.
+     */
+    public function unverifiedPhone(): static
+    {
+        return $this->withPhone()->state(fn (array $attributes) => [
+            'phone_verified_at' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the model has two-factor authentication configured.
      */
     public function withTwoFactor(): static

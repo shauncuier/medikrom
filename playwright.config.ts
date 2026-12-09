@@ -14,6 +14,16 @@ const env = {
     APP_DEBUG: 'false',
     DB_CONNECTION: 'e2e',
     DB_URL: '',
+    // Codes are sent at once and kept in the cache (in the e2e database) for /dev/sms-outbox.
+    SMS_DRIVER: 'outbox',
+    QUEUE_CONNECTION: 'sync',
+    CACHE_STORE: 'database',
+    // Settings → Sessions lists rows of the database session driver.
+    SESSION_DRIVER: 'database',
+    // The suite signs in many times a minute from 127.0.0.1; the per-account lockout still applies.
+    SECURITY_LOGIN_ATTEMPTS_PER_MINUTE: '120',
+    SECURITY_REGISTER_ATTEMPTS_PER_MINUTE: '120',
+    SECURITY_REQUIRE_MFA_FOR_STAFF: 'false',
     PATH: `${herdBin}:${process.env.PATH ?? ''}`,
 };
 

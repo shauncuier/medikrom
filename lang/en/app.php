@@ -22,6 +22,9 @@ return [
         'name' => 'Name',
         'full_name' => 'Full name',
         'confirm_password' => 'Confirm password',
+        'login_field' => 'Mobile number or email',
+        'login_placeholder' => '01XXXXXXXXX',
+        'phone' => 'Mobile number',
 
         'passkey' => [
             'sign_in' => 'Sign in with a passkey',
@@ -32,7 +35,7 @@ return [
         'login' => [
             'head' => 'Log in',
             'title' => 'Log in to your account',
-            'description' => 'Enter your email and password below to log in',
+            'description' => 'Enter your mobile number or email and your password',
             'submit' => 'Log in',
             'forgot_password' => 'Forgot your password?',
             'remember' => 'Remember me',
@@ -47,12 +50,13 @@ return [
             'submit' => 'Create account',
             'have_account' => 'Already have an account?',
             'log_in' => 'Log in',
+            'login_hint' => 'We will send a 6-digit code by SMS to verify a mobile number.',
         ],
 
         'forgot_password' => [
             'title' => 'Forgot password',
-            'description' => 'Enter your email to receive a password reset link',
-            'submit' => 'Email password reset link',
+            'description' => 'Enter your mobile number or email. We will send a code by SMS or a link by email.',
+            'submit' => 'Continue',
             'return_to' => 'Or, return to',
             'log_in' => 'log in',
         ],
@@ -61,6 +65,29 @@ return [
             'title' => 'Reset password',
             'description' => 'Please enter your new password below',
             'submit' => 'Reset password',
+        ],
+
+        'verify_phone' => [
+            'head' => 'Verify your number',
+            'title' => 'Enter the code',
+            'description' => 'We sent a 6-digit code by SMS. It is valid for 10 minutes.',
+            'sent_to' => 'Code sent to :phone',
+            'code' => 'SMS code',
+            'submit' => 'Verify',
+            'resend' => 'Send a new code',
+            'resend_in' => 'Send a new code in :seconds s',
+            'code_sent' => 'A new code is on its way.',
+            'log_out' => 'Use a different account',
+        ],
+
+        'reset_password_phone' => [
+            'head' => 'Reset password',
+            'title' => 'Reset your password',
+            'description' => 'Enter the code from the SMS and choose a new password.',
+            'sent_to' => 'Code sent to :phone',
+            'code' => 'SMS code',
+            'submit' => 'Set new password',
+            'start_over' => 'Use a different number',
         ],
 
         'confirm_password_page' => [
@@ -106,6 +133,8 @@ return [
             'unverified' => 'Your email address is unverified.',
             'resend' => 'Click here to re-send the verification email.',
             'link_sent' => 'A new verification link has been sent to your email address.',
+            'phone' => 'Mobile number',
+            'phone_help' => 'You sign in with this number. Changing it is not possible yet.',
         ],
 
         'security' => [
@@ -114,6 +143,22 @@ return [
             'password_description' => 'Ensure your account is using a long, random password to stay secure',
             'current_password' => 'Current password',
             'new_password' => 'New password',
+            'mfa_required' => 'Your account works with patient data. Turn on two-factor authentication or add a passkey to continue.',
+        ],
+
+        'sessions' => [
+            'title' => 'Sessions',
+            'heading' => 'Signed-in devices',
+            'description' => 'Sign out of devices you do not recognise or no longer use.',
+            'this_device' => 'This device',
+            'unknown_device' => 'Unknown device',
+            'device' => ':browser on :platform',
+            'last_active' => 'Last active :time',
+            'revoke' => 'Sign out',
+            'revoke_label' => 'Sign out :device',
+            'revoke_others' => 'Sign out all other devices',
+            'no_others' => 'No other devices are signed in.',
+            'not_tracked' => 'This server does not keep a list of sessions.',
         ],
 
         'appearance' => [

@@ -1,9 +1,11 @@
 export type User = {
     id: string;
     name: string;
-    email: string;
+    email: string | null;
+    phone: string | null;
     avatar?: string;
     email_verified_at: string | null;
+    phone_verified_at: string | null;
     locale: 'en' | 'bn' | null;
     is_demo: boolean;
     two_factor_enabled?: boolean;

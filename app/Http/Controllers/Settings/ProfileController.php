@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,6 +36,11 @@ class ProfileController extends Controller
         $user->fill($request->validated());
 
         if ($user->isDirty('email')) {
+            // A squatter on an unproven number must not attach a mailbox they can reset the password with.
+            if ($user->hasUnprovenPhone()) {
+                throw ValidationException::withMessages(['email' => __('auth.verify_phone_first')]);
+            }
+
             $user->email_verified_at = null;
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Auth\Sessions\SessionDriverCheck;
 use App\Domain\Files\FileScanner;
 use App\Domain\Files\Scanners\ClamAvScanner;
 use App\Domain\Files\Scanners\FakeScanner;
@@ -59,6 +60,10 @@ class AppServiceProvider extends ServiceProvider
         Notification::extend('sms', fn ($app) => $app->make(SmsChannel::class));
         Notification::extend('mail', fn ($app) => $app->make(LoggedMailChannel::class));
 
+        if (! app()->runningInConsole()) {
+            SessionDriverCheck::warnIfUntracked();
+        }
+
         // The e2e server must serve built assets even while a dev server's public/hot exists.
         if (app()->environment('e2e')) {
             Vite::useHotFile(storage_path('framework/vite.hot'));
@@ -76,14 +81,12 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // SPEC-identity: 8-128 characters with a letter and a number; the breach check needs the
+        // internet, so it runs in production only.
+        Password::defaults(function (): Password {
+            $rule = Password::min(8)->max(128)->letters()->numbers();
+
+            return app()->isProduction() ? $rule->uncompromised() : $rule;
+        });
     }
 }

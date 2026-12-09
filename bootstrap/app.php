@@ -1,11 +1,16 @@
 <?php
 
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnsureAccountIsVerified;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\RequireProvenPhone;
+use App\Http\Middleware\RequireStaffMfa;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleRegistration;
+use App\Http\Middleware\WarnUntrustedForwarding;
 use App\Support\Http\ApiException;
 use App\Support\Http\ErrorCode;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -30,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignRequestId::class);
+        $middleware->append(WarnUntrustedForwarding::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
@@ -38,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            RequireStaffMfa::class,
+            RequireProvenPhone::class,
+            ThrottleRegistration::class,
         ]);
 
         $middleware->api(append: [SetLocale::class]);
@@ -45,6 +54,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant' => ResolveTenant::class,
             'perm' => RequirePermission::class,
+            // Phone accounts verify by SMS code, email accounts by link.
+            'verified' => EnsureAccountIsVerified::class,
         ]);
 
         // Route-model binding of tenant-owned models needs the tenant already resolved.

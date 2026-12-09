@@ -4,11 +4,13 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Auth\Lockout;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -41,6 +43,9 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::authenticateUsing(fn (Request $request) => app(Lockout::class)($request));
+        // Phone accounts have no email to look the user up by: check the hash directly.
+        Fortify::confirmPasswordsUsing(fn (User $user, ?string $password) => $password !== null && Hash::check($password, $user->password));
     }
 
     /**
@@ -85,10 +90,14 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
+        // Per IP only: per-account guessing is handled by the account lockout (App\Domain\Auth\Lockout).
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            return Limit::perMinute(config()->integer('security.login_attempts_per_minute'))->by('ip:'.$request->ip());
+        });
 
-            return Limit::perMinute(5)->by($throttleKey);
+        // Sign-ups per IP: each phone sign-up texts a code and holds a number for a day.
+        RateLimiter::for('register', function (Request $request) {
+            return Limit::perMinute(config()->integer('security.register_attempts_per_minute'))->by('ip:'.$request->ip());
         });
 
         RateLimiter::for('passkeys', function (Request $request) {

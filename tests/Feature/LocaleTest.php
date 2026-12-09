@@ -69,7 +69,7 @@ test('the language chosen as a guest survives logging in', function () {
     $this->put(route('locale.update'), ['locale' => 'bn'])->assertCookie('df_locale', 'bn');
 
     $this->withCookie('df_locale', 'bn')
-        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->post(route('login.store'), ['login' => $user->email, 'password' => 'password'])
         ->assertRedirect(route('dashboard', absolute: false));
 
     expect($user->fresh()->locale)->toBe('bn');
@@ -84,7 +84,7 @@ test('logging in never overrides a saved language with the cookie', function () 
     $user = User::factory()->create(['locale' => 'en']);
 
     $this->withCookie('df_locale', 'bn')
-        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+        ->post(route('login.store'), ['login' => $user->email, 'password' => 'password']);
 
     expect($user->fresh()->locale)->toBe('en');
 
@@ -96,7 +96,7 @@ test('logging in ignores an unsupported cookie value', function (string $cookie)
     $user = User::factory()->create();
 
     $this->withCookie('df_locale', $cookie)
-        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+        ->post(route('login.store'), ['login' => $user->email, 'password' => 'password']);
 
     expect($user->fresh()->locale)->toBeNull();
 })->with(['fr', 'bn-BD', 'BN', '<script>']);
@@ -104,9 +104,9 @@ test('logging in ignores an unsupported cookie value', function (string $cookie)
 test('registering keeps the language chosen as a guest', function () {
     $this->withCookie('df_locale', 'bn')->post(route('register.store'), [
         'name' => 'Guest Bangla',
-        'email' => 'guest-bn@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'login' => 'guest-bn@example.com',
+        'password' => 'password1',
+        'password_confirmation' => 'password1',
     ])->assertRedirect(route('dashboard', absolute: false));
 
     expect(User::where('email', 'guest-bn@example.com')->value('locale'))->toBe('bn');
