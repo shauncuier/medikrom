@@ -1,6 +1,6 @@
 # Spec: identity — V1
 
-Status: **approved by default** 2026-12-07 (owner asked to "complete major part as soon as possible"; Claude's recommendations apply; owner may still change anything). Module id: `identity` ([capability map](capability-map.md)).
+Status: **implemented** 2026-12-09 (approved by default 2026-12-07; owner asked to "complete major part as soon as possible"; Claude's recommendations apply; owner may still change anything). Deviations and choices where the spec was silent are listed under [Implementation notes](#implementation-notes). Module id: `identity` ([capability map](capability-map.md)).
 Sources: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §10; [`USER-FLOWS.md`](../../USER-FLOWS.md) F1–F3; [`UX-STRATEGY.md`](../../UX-STRATEGY.md); market report (phone-first users, feature phones, SMS cost).
 
 ## Assumptions
@@ -100,3 +100,22 @@ Sanctum tokens/refresh rotation (apps), Google sign-in, admin MFA reset UI (`adm
 
 1. Should patients be able to sign up themselves in V1? **Yes** (needed for online booking later); they simply have no workspace.
 2. Email optional for doctors? **Yes** — phone is enough; email can be added later in settings.
+
+## Implementation notes
+
+Deviations and conservative choices made while building (2026-12-09):
+
+1. **Password rule** follows this spec exactly (8–128, a letter and a number; `uncompromised()` in production only). This **relaxes** the starter kit's production default (12 characters, mixed case, symbols). Owner to confirm.
+2. **Enumeration:** unknown accounts lock after 5 failures too (cache only, no audit row), so a lockout message never proves an account exists. A phone reset for an unknown number stores an unsent code, so every later answer (wrong code, too many attempts) matches a registered number. Fortify's own email reset still says when an email is unknown (Fortify default, allowed here).
+3. **Login limiter** is per IP only (10/min, `SECURITY_LOGIN_ATTEMPTS_PER_MINUTE`); the old 5/min per email+IP limiter was dropped because the lockout covers per-account guessing. The Playwright server raises the limit to 120.
+4. **Revoking one session also rotates the remember-me token**, so "remember me" cookies on every other device stop working too (otherwise a revoked device could sign back in). Password change and both resets do the same.
+5. **Email reset (Fortify link) also revokes every session** and is audited `auth.password_reset` with `channel: mail`; the phone reset uses `channel: sms` and also marks the phone verified.
+6. **Extra audit action** `auth.phone_verified` (not listed above). Audit metadata holds ids/counts only (`failures`, `minutes`, `channel`, `sessions_revoked`, `scope`, `count`, `remember`).
+7. **Routes:** the phone reset lives at `/password/phone`, `/password/phone/reset`, `/password/phone/resend` (Fortify's `reset-password/{token}` would capture `reset-password/phone`). The forgot-password page is one field: an `@` goes to the email link, anything else to the SMS code.
+8. **Fortify username field is `login`** ("Mobile number or email"); `Fortify::confirmPasswordsUsing` and `User::twoFactorQrCodeUrl` were overridden because phone accounts have no email.
+9. **MFA for staff** is enforced by a global web middleware with an allow-list of route names (security settings, password confirmation, 2FA/passkey endpoints, verification, logout, language), so new routes are covered by default. `SECURITY_REQUIRE_MFA_FOR_STAFF` unset means on in production only.
+10. **Sessions** page needs a recent password confirmation; session ids never reach the browser (an HMAC handle is used). IP addresses are not shown.
+11. **OTP for local/e2e:** `SMS_DRIVER=outbox` keeps the latest SMS per number in the cache and serves it at `GET /dev/sms-outbox?phone=…`. The driver is refused outside local/testing/e2e and the route is not registered in production (both tested).
+12. **Language:** the app default stays English (`SetLocale::DEFAULT`); the OTP SMS is Bangla when the account has no language, as specified. The approved mockups show Bangla as the default screen language; switching the global default was left to the owner.
+13. Users cannot change their phone number yet (profile shows it read-only); an unverified phone account squatting a number is recovered by the real owner through the phone reset.
+

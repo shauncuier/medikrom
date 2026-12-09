@@ -16,6 +16,10 @@ Spec: `docs/superpowers/specs/SPEC-notifications.md`. Laravel notifications with
 
 Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real file type (finfo), size and purpose rules, scans before storing (`FileScanner`: `clamav`, `fake`, `none`), re-encodes images with GD (drops EXIF/GPS and appended data, applies orientation, rejects over 40 MP or 10,000 px a side), stores privately at `{purpose}/{uuid7}` and audits `file.stored`, `file.viewed`, `security.malware_blocked`. Files are served only through short-lived signed URLs with the policy re-checked on every request (`nosniff`, `private, no-store`, CSP sandbox).
 
+## Module: identity (done 2026-12-09)
+
+Spec: `docs/superpowers/specs/SPEC-identity.md` (implementation notes list the deviations). One "Mobile number or email" field for sign-up, sign-in and forgot password (`01…`, `+880…` and Bangla digits accepted). Phone sign-up sends a 6-digit SMS code (`OtpService`: hashed code and number in `otp_codes`, 10 min, 5 attempts, resend after 60 s, 5 sends/hour per number and per IP, 30 checks/10 min per IP) and gates the app behind `/verify-phone`; email sign-up keeps Fortify's link. Lockout after 5 wrong passwords for 15 minutes (unknown accounts lock the same way, in the cache), per-IP login limit 10/min. Phone password reset by SMS code; every reset and password change revokes other sessions and rotates the remember-me token. Settings → Sessions lists and revokes devices. Staff (workspace members, doctors, super admins) must have 2FA or a passkey when `security.require_mfa_for_staff` is on (default: production only). Users get OTPs by SMS (`routeNotificationForSms`); the BD-number check stays in `via()`. Audited: `auth.login`, `auth.logout` (also clears `df_tenant`), `security.login_locked`, `auth.password_reset`, `auth.password_changed`, `auth.session_revoked`, `auth.phone_verified`. Local/e2e OTPs are readable through `SMS_DRIVER=outbox` and `/dev/sms-outbox` (never in production).
+
 ## Known gaps
 
 - SMS provider not chosen: log driver only (D5).
@@ -23,7 +27,7 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
     - A row left `queued` by a crashed or timed-out job is marked `failed` (`stale`) by `notifications:fail-stale` after 20 minutes; the scheduler must run in production.
     - Production SMS over the segment limit drops only the event link and re-appends it; any other variable that would be cut throws. No alert yet.
     - Recipient hashes use `APP_KEY`; rotating it breaks lookups by recipient (a dedicated pepper is a follow-up).
-    - Users have no phone number yet, so signed-in users get OTP codes by email only; `identity` adds the phone and the `sms` route.
+    - ~~Users have no phone number yet~~: done in `identity` (accounts with a phone get OTPs by SMS only; email-only accounts by email).
     - `sms_logs` / `email_logs` reads are not yet restricted to `Tenancy::system()` (no reader exists until `admin-console`).
     - Inbox shows all unread and the newest 50 read notifications; no pagination yet.
 
@@ -36,6 +40,17 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
     - Every inline load writes a `file.viewed` row (repeats and HEAD requests included).
     - All practice members can read signature images; consider restricting by role. Patient attachments must add tenant scoping before reusing `FileAsset` queries.
 
+- Identity follow-ups:
+    - The password rule follows the spec (8–128, letter + number, breach check in production), which is weaker than the starter kit's old production rule (12, mixed case, symbols). Owner to confirm.
+    - Changing the phone number (with an SMS code to the new number) and adding/removing an email in settings are not built; the phone is read-only.
+    - Unverified phone accounts are never purged; a squatted number is recovered only by the owner's phone reset. Add a cleanup job (e.g. unverified for 7 days).
+    - Revoking one session signs out remember-me cookies everywhere (token rotation); a per-device remember token would be finer.
+    - Sessions list needs the database session driver (`SESSION_DRIVER=database`); other drivers show an empty list.
+    - `RequireStaffMfa` runs up to four small queries per signed-in request while the setting is on; cache per request if it shows up in profiles.
+    - The app's default screen language is still English; the approved mockups show Bangla first.
+    - Admin MFA reset and an admin UI for `security.require_mfa_for_staff` wait for `admin-console`.
+    - The migration making `users.email` nullable is not reverted by `down()` (it cannot be once phone-only rows exist).
+    - `otp_codes` rows are pruned daily (`model:prune`, scheduler must run); `otp_codes` and rate-limit keys use `APP_KEY` hashes, so rotating it invalidates pending codes.
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.
 - `audit_logs`: the production runtime DB user must lack UPDATE/DELETE on `audit_logs` (Phase 10).
@@ -52,7 +67,7 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
 - Go module skeletons are deferred: Go is not installed; they are needed in Phase 5/6.
 - The Inertia client sends the workspace a tab is showing as `X-Tenant` on every request (`resources/js/lib/tenant-header.ts`), so switching in another tab cannot redirect this tab's writes; the switch, locale and logout requests are sent without it. A tab whose workspace membership was revoked gets 404 until it reloads.
 - The in-app browser pane cannot load the Vite dev server (127.0.0.1:5174); use the built assets or Playwright.
-- The e2e server sets `APP_ENV=e2e` so Laravel ignores `public/hot` and serves built assets; run `npm run build` before `npm run e2e`. The server runs `php artisan e2e:reset`, which refuses to wipe anything but `database/e2e.sqlite` (dedicated `e2e` connection, no `DB_URL`).
+- The e2e server sets `APP_ENV=e2e` so Laravel ignores `public/hot` and serves built assets; run `npm run build` before `npm run e2e`. The server runs `php artisan e2e:reset`, which refuses to wipe anything but `database/e2e.sqlite` (dedicated `e2e` connection, no `DB_URL`). It also sets `SMS_DRIVER=outbox`, `QUEUE_CONNECTION=sync`, `CACHE_STORE=database`, `SESSION_DRIVER=database`, MFA-for-staff off and 120 sign-ins/min per IP, so rate limits and OTPs start clean on every run.
 - Demo accounts (`*@example.com`, password `password`, `users.is_demo`) are seeded only in local, testing and e2e, or with `SEED_DEMO=true`.
 - Bangla copy on the welcome page needs native review: the headline "সুশৃঙ্খলভাবে" feels stiff (consider গোছানো/গুছিয়ে), the subhead should say "সহকারীদের" (plural), "ধীর ইন্টারনেট" should become "ধীরগতির ইন্টারনেট", and the bn ghost-button label "স্বচ্ছ" is a stretch.
 - Base Input/Select/Toggle/Checkbox are below 44 px by default; call sites add `min-h-11` (decide a default in Phase 4A).
@@ -75,4 +90,4 @@ Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real fil
 ## Verification
 
 - Visual check done 2026-12-07 with Playwright at 360 px: login EN/BN, workspace switcher, dark mode, no horizontal overflow.
-- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke) are green.
+- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke and `e2e/auth.spec.ts`) are green (2026-12-09: 657 Pest tests, 31 Playwright tests).
