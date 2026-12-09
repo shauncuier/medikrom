@@ -14,6 +14,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
+use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -29,6 +30,12 @@ class ResolveTenant
     public const HEADER = 'X-Tenant';
 
     public function __construct(private TenantContext $context) {}
+
+    /** The long-lived cookie that remembers which workspace a browser last chose. */
+    public static function cookieFor(Workspace $workspace): SymfonyCookie
+    {
+        return Cookie::make(self::COOKIE, (string) $workspace, minutes: 60 * 24 * 365, httpOnly: true, sameSite: 'lax');
+    }
 
     public function handle(Request $request, Closure $next, ?string $mode = null): Response
     {
