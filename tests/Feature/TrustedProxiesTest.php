@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Middleware\WarnUntrustedForwarding;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -38,4 +41,45 @@ test('a configured proxy may forward the client IP', function () {
 
     expect(clientIpVia('10.0.0.1'))->toBe('203.0.113.9')
         ->and(clientIpVia('10.0.0.2'))->toBe('10.0.0.2');
+});
+
+function forwardedRequestIn(string $environment, array $headers = ['X-Forwarded-For' => '203.0.113.9']): void
+{
+    app()->detectEnvironment(fn () => $environment);
+    $request = Request::create('/');
+    foreach ($headers as $name => $value) {
+        $request->headers->set($name, $value);
+    }
+
+    app(WarnUntrustedForwarding::class)->handle($request, fn () => response('ok'));
+}
+
+test('production logs a critical message at most once an hour when a proxy forwards but none is trusted', function () {
+    Log::spy();
+
+    forwardedRequestIn('production');
+    forwardedRequestIn('production');
+
+    Log::shouldHaveReceived('critical')->once()->withArgs(fn (string $message) => str_contains($message, 'TRUSTED_PROXIES')
+        && ! str_contains($message, '203.0.113.9'));
+
+    $this->travel(61)->minutes();
+    forwardedRequestIn('production');
+    Log::shouldHaveReceived('critical')->twice();
+});
+
+test('nothing is logged with trusted proxies, without forwarding or outside production', function (Closure $arrange) {
+    Log::spy();
+
+    $arrange();
+
+    Log::shouldNotHaveReceived('critical');
+})->with([
+    'proxies configured' => fn () => [config(['trustedproxy.proxies' => '10.0.0.1']), forwardedRequestIn('production')],
+    'no forwarded header' => fn () => forwardedRequestIn('production', []),
+    'local' => fn () => forwardedRequestIn('local'),
+]);
+
+test('the warning runs on every request', function () {
+    expect(app(Kernel::class)->hasMiddleware(WarnUntrustedForwarding::class))->toBeTrue();
 });

@@ -10,6 +10,7 @@ use App\Http\Middleware\RequireStaffMfa;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleRegistration;
+use App\Http\Middleware\WarnUntrustedForwarding;
 use App\Support\Http\ApiException;
 use App\Support\Http\ErrorCode;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignRequestId::class);
+        $middleware->append(WarnUntrustedForwarding::class);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
