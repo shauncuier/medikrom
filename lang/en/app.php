@@ -390,6 +390,7 @@ return [
         'heading' => 'Practice name',
         'description' => 'Shown in the workspace switcher and in invitation SMS.',
         'name' => 'Practice name',
+        'unsafe_name' => 'Names cannot contain web addresses, phone numbers or long numbers.',
         'saved' => 'Saved.',
     ],
 

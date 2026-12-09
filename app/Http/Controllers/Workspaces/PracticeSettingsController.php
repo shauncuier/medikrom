@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Workspaces;
 use App\Domain\Tenancy\Permission;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Workspaces\Onboarding\CreatePractice;
+use App\Domain\Workspaces\SafeName;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class PracticeSettingsController extends Controller
 
         $request->merge(['practice_name' => $request->string('practice_name')->squish()->value()]);
         $validated = $request->validate(
-            ['practice_name' => ['required', 'string', 'max:'.CreatePractice::PRACTICE_NAME_MAX]],
+            ['practice_name' => ['required', 'string', 'max:'.CreatePractice::PRACTICE_NAME_MAX, SafeName::rule()]],
             attributes: ['practice_name' => __('app.practice.name')],
         );
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Workspaces;
 
+use App\Domain\Workspaces\SafeName;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Wizard step one: the doctor's name in English (required) and Bangla (optional). */
@@ -12,12 +13,12 @@ class DoctorDetailsRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         return [
-            'name_en' => ['required', 'string', 'max:100'],
-            'name_bn' => ['nullable', 'string', 'max:100'],
+            'name_en' => ['required', 'string', 'max:100', SafeName::rule()],
+            'name_bn' => ['nullable', 'string', 'max:100', SafeName::rule()],
         ];
     }
 
