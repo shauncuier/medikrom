@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Auth\StaleUnverifiedPhones;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -17,8 +18,9 @@ class PurgeUnverifiedPhoneAccounts extends Command
 
         User::query()->staleUnverifiedPhone()->chunkById(100, function ($users) use (&$count) {
             foreach ($users as $user) {
-                $user->delete();
-                $count++;
+                if (StaleUnverifiedPhones::delete($user, 'schedule')) {
+                    $count++;
+                }
             }
         });
 

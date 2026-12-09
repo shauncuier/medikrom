@@ -23,4 +23,5 @@ enum AuditAction: string
     case AuthSessionRevoked = 'auth.session_revoked';
     case AuthPhoneVerified = 'auth.phone_verified';
     case SecurityUnprovenCredentialsCleared = 'security.unproven_credentials_cleared';
+    case UserUnverifiedPhonePurged = 'user.unverified_phone_purged';
 }

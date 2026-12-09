@@ -7,6 +7,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Domain\Auth\LoginIdentifier;
 use App\Domain\Auth\Otp\OtpPurpose;
 use App\Domain\Auth\Otp\OtpService;
+use App\Domain\Auth\StaleUnverifiedPhones;
 use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -54,7 +55,8 @@ class CreateNewUser implements CreatesNewUsers
             $user = DB::transaction(function () use ($identifier, $input) {
                 // A number nobody proved within a day is free again: the stale account is replaced.
                 if ($identifier->isPhone()) {
-                    User::query()->where('phone', $identifier->value)->staleUnverifiedPhone()->get()->each->delete();
+                    User::query()->where('phone', $identifier->value)->staleUnverifiedPhone()->get()
+                        ->each(fn (User $stale) => StaleUnverifiedPhones::delete($stale, 'signup'));
                 }
 
                 if (User::query()->where($identifier->column, $identifier->value)->exists()) {
