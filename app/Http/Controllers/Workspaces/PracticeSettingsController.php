@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Workspaces;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditAction;
 use App\Domain\Tenancy\Permission;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Workspaces\Onboarding\CreatePractice;
@@ -9,6 +11,7 @@ use App\Domain\Workspaces\SafeName;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +40,13 @@ class PracticeSettingsController extends Controller
             attributes: ['practice_name' => __('app.practice.name')],
         );
 
-        $practice->forceFill(['practice_name' => $validated['practice_name']])->save();
+        DB::transaction(function () use ($practice, $validated) {
+            $practice->forceFill(['practice_name' => $validated['practice_name']])->save();
+
+            if ($practice->wasChanged('practice_name')) {
+                Audit::record(AuditAction::WorkspacePracticeRenamed, $practice);
+            }
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('app.practice.saved')]);
 

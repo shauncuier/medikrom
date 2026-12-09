@@ -30,5 +30,6 @@ test('audit action values are pinned: stored rows reference them', function () {
         ['WorkspaceMemberRemoved', 'workspace.member_removed'],
         ['WorkspaceRoleChanged', 'workspace.role_changed'],
         ['SecurityInvitationMismatch', 'security.invitation_mismatch'],
+        ['WorkspacePracticeRenamed', 'workspace.practice_renamed'],
     ]);
 });

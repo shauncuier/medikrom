@@ -33,4 +33,5 @@ enum AuditAction: string
     case WorkspaceMemberRemoved = 'workspace.member_removed';
     case WorkspaceRoleChanged = 'workspace.role_changed';
     case SecurityInvitationMismatch = 'security.invitation_mismatch';
+    case WorkspacePracticeRenamed = 'workspace.practice_renamed';
 }
