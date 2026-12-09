@@ -10,9 +10,12 @@ use App\Domain\Doctors\PracticeRole;
 use App\Domain\Notifications\Notifications\InvitationSent;
 use App\Domain\Workspaces\ActionRefused;
 use App\Models\User;
+use App\Domain\Auth\StaffMfa;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 /**
  * Sends (or re-sends) an invitation to join the current practice. The caller must hold
@@ -28,6 +31,8 @@ final class InviteMember
     /** @throws ActionRefused */
     public function invite(DoctorProfile $practice, User $inviter, Recipient $recipient, PracticeRole $role): Invitation
     {
+        $this->assertInviterMayInvite($inviter);
+
         if ($this->isMember($practice, $recipient)) {
             throw new ActionRefused('app.staff.errors.already_member');
         }
@@ -38,10 +43,27 @@ final class InviteMember
             throw new ActionRefused('app.staff.errors.too_many_pending', ['max' => self::MAX_PENDING]);
         }
 
-        $this->claimSend($practice);
+        $this->claimSend($practice, $recipient);
         $token = Invitation::newToken();
 
-        $invitation = DB::transaction(function () use ($open, $recipient, $role, $inviter, $token) {
+        try {
+            $invitation = $this->persist($open, $recipient, $role, $inviter, $token);
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent invite for the same recipient created the open row first: rotate that one.
+            $invitation = $this->persist(
+                Invitation::query()->open()->where('recipient_hash', $recipient->hash())->first(),
+                $recipient, $role, $inviter, $token,
+            );
+        }
+
+        $this->send($practice, $inviter, $recipient, $token);
+
+        return $invitation;
+    }
+
+    private function persist(?Invitation $open, Recipient $recipient, PracticeRole $role, User $inviter, string $token): Invitation
+    {
+        return DB::transaction(function () use ($open, $recipient, $role, $inviter, $token) {
             $invitation = $open ?? new Invitation([
                 'channel' => $recipient->channel,
                 'recipient_hash' => $recipient->hash(),
@@ -63,10 +85,6 @@ final class InviteMember
 
             return $invitation;
         });
-
-        $this->send($practice, $inviter, $recipient, $token);
-
-        return $invitation;
     }
 
     /**
@@ -77,11 +95,13 @@ final class InviteMember
      */
     public function resend(DoctorProfile $practice, User $inviter, Invitation $invitation, Recipient $recipient): void
     {
+        $this->assertInviterMayInvite($inviter);
+
         if ($recipient->channel !== $invitation->channel || ! hash_equals($invitation->recipient_hash, $recipient->hash())) {
             throw new ActionRefused('app.staff.errors.resend_mismatch');
         }
 
-        $this->claimSend($practice);
+        $this->claimSend($practice, $recipient);
         $token = Invitation::newToken();
 
         DB::transaction(function () use ($invitation, $inviter, $token) {
@@ -106,26 +126,62 @@ final class InviteMember
         });
     }
 
-    /** @throws ActionRefused */
-    private function claimSend(DoctorProfile $practice): void
+    /**
+     * Invitations text a number on the inviter's behalf, so when staff must use MFA the inviter
+     * must have it too (RequireStaffMfa already redirects them; this holds if a route is ever exempt).
+     *
+     * @throws ActionRefused
+     */
+    private function assertInviterMayInvite(User $inviter): void
     {
-        $key = 'workspace-invites:'.$practice->id;
-
-        if (RateLimiter::tooManyAttempts($key, self::MAX_PER_HOUR)) {
-            throw new ActionRefused('app.staff.errors.rate_limited', ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)]);
+        if (StaffMfa::required() && ! $inviter->hasMultiFactor()) {
+            throw new ActionRefused('app.staff.errors.mfa_required');
         }
-
-        RateLimiter::hit($key, 3600);
     }
 
+    /**
+     * Claims one unit of every send cap with atomic increments (parallel requests cannot both pass a
+     * check before either records), giving back what it took when a cap refuses. The per-recipient
+     * cap spans all workspaces, so one number cannot be flooded by many practices.
+     *
+     * @throws ActionRefused
+     */
+    private function claimSend(DoctorProfile $practice, Recipient $recipient): void
+    {
+        /** @var array<string, array{int, int, string}> $caps key => [max, window seconds, refusal] */
+        $caps = [
+            'workspace-invites:'.$practice->id => [self::MAX_PER_HOUR, 3600, 'app.staff.errors.rate_limited'],
+            'workspace-invites-day:'.$practice->id => [config()->integer('security.invites_per_workspace_per_day'), 86400, 'app.staff.errors.workspace_daily_limit'],
+            'invites-recipient-day:'.$recipient->hash() => [config()->integer('security.invites_per_recipient_per_day'), 86400, 'app.staff.errors.recipient_daily_limit'],
+        ];
+
+        $claimed = [];
+
+        foreach ($caps as $key => [$max, $window, $refusal]) {
+            $claimed[$key] = $window;
+
+            if (RateLimiter::increment($key, $window) > $max) {
+                foreach ($claimed as $claimedKey => $claimedWindow) {
+                    RateLimiter::decrement($claimedKey, $claimedWindow);
+                }
+
+                throw new ActionRefused($refusal, ['minutes' => (int) ceil(RateLimiter::availableIn($key) / 60)]);
+            }
+        }
+    }
+
+    /** Emails are compared lower-cased on both sides: accounts may store them as typed. */
     private function isMember(DoctorProfile $practice, Recipient $recipient): bool
     {
-        $column = $recipient->channel === InvitationChannel::Phone ? 'phone' : 'email';
-
-        return PracticeMember::query()
+        $users = PracticeMember::query()
             ->where('practice_doctor_id', $practice->id)
-            ->whereHas('user', fn ($query) => $query->where($column, $recipient->address))
-            ->exists();
+            ->with('user:id,phone,email')
+            ->get()
+            ->pluck('user');
+
+        return $users->contains(fn (?User $user) => $user !== null && ($recipient->channel === InvitationChannel::Phone
+            ? $user->phone === $recipient->address
+            : $user->email !== null && Str::lower($user->email) === $recipient->address));
     }
 
     private function send(DoctorProfile $practice, User $inviter, Recipient $recipient, string $token): void

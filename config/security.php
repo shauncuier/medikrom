@@ -63,4 +63,18 @@ return [
 
     'otp_sends_per_hour_per_ip' => (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Workspace invitations per day
+    |--------------------------------------------------------------------------
+    |
+    | On top of 10 an hour per workspace (App\Domain\Workspaces\Invitations\InviteMember). The
+    | per-recipient cap counts sends to one number or email across every workspace, resends included.
+    |
+    */
+
+    'invites_per_recipient_per_day' => (int) env('SECURITY_INVITES_PER_RECIPIENT_PER_DAY', 3),
+
+    'invites_per_workspace_per_day' => (int) env('SECURITY_INVITES_PER_WORKSPACE_PER_DAY', 20),
+
 ];
