@@ -57,11 +57,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | Across every number, sign-up and password reset. The Playwright suite signs up many phone
-    | accounts from 127.0.0.1 (doctors and invited assistants) and raises it there only.
+    | accounts from 127.0.0.1 (doctors and invited assistants) and raises it there only: outside
+    | local, testing and e2e it can be lowered but never raised above 5.
     |
     */
 
-    'otp_sends_per_hour_per_ip' => (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5),
+    'otp_sends_per_hour_per_ip' => in_array(env('APP_ENV'), ['local', 'testing', 'e2e'], true)
+        ? (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5)
+        : min(5, (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5)),
 
     /*
     |--------------------------------------------------------------------------
