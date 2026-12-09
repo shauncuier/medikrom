@@ -326,6 +326,8 @@ return [
         'description' => 'Who can work in this practice, and what they can see.',
         'members' => 'Members',
         'you' => 'You',
+        'founder' => 'Practice doctor',
+        'founder_help' => 'The doctor who founded the practice always stays its owner.',
         'pending' => 'Waiting to join',
         'no_pending' => 'No invitations waiting.',
         'expires' => 'Expires :date',

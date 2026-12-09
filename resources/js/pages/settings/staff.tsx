@@ -27,6 +27,7 @@ type Member = {
     contact: string;
     role: string;
     isYou: boolean;
+    isFounder: boolean;
 };
 
 type Invitation = {
@@ -69,6 +70,9 @@ function MemberRow({ member }: { member: Member }) {
                         {member.isYou && (
                             <Badge variant="muted">{t('staff.you')}</Badge>
                         )}
+                        {member.isFounder && (
+                            <Badge variant="muted">{t('staff.founder')}</Badge>
+                        )}
                     </p>
                     <p className="text-sm text-muted-foreground" dir="ltr">
                         {member.contact}
@@ -83,92 +87,108 @@ function MemberRow({ member }: { member: Member }) {
                 </Badge>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-                <Form
-                    {...MemberController.update.form(member.id)}
-                    options={{ preserveScroll: true }}
-                    errorBag={`member-${member.id}`}
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <input type="hidden" name="role" value={nextRole} />
-                            <Button
-                                type="submit"
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11"
-                                disabled={processing}
-                                aria-label={`${t(
-                                    nextRole === 'PRACTICE_OWNER'
-                                        ? 'staff.make_owner'
-                                        : 'staff.make_receptionist',
-                                )}: ${member.name}`}
-                            >
-                                {t(
-                                    nextRole === 'PRACTICE_OWNER'
-                                        ? 'staff.make_owner'
-                                        : 'staff.make_receptionist',
-                                )}
-                            </Button>
-                            <InputError message={errors.member} />
-                        </>
-                    )}
-                </Form>
+            {member.isFounder ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('staff.founder_help')}
+                </p>
+            ) : (
+                <div className="flex flex-wrap gap-2">
+                    <Form
+                        {...MemberController.update.form(member.id)}
+                        options={{ preserveScroll: true }}
+                        errorBag={`member-${member.id}`}
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <input
+                                    type="hidden"
+                                    name="role"
+                                    value={nextRole}
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-11"
+                                    disabled={processing}
+                                    aria-label={`${t(
+                                        nextRole === 'PRACTICE_OWNER'
+                                            ? 'staff.make_owner'
+                                            : 'staff.make_receptionist',
+                                    )}: ${member.name}`}
+                                >
+                                    {t(
+                                        nextRole === 'PRACTICE_OWNER'
+                                            ? 'staff.make_owner'
+                                            : 'staff.make_receptionist',
+                                    )}
+                                </Button>
+                                <InputError message={errors.member} />
+                            </>
+                        )}
+                    </Form>
 
-                {!member.isYou && (
-                    <Dialog>
-                        <DialogTrigger asChild>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="min-h-11 text-destructive-text"
-                                aria-label={t('staff.remove_label', {
-                                    name: member.name,
-                                })}
-                            >
-                                {t('staff.remove')}
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogTitle>
-                                {t('staff.remove_title', { name: member.name })}
-                            </DialogTitle>
-                            <DialogDescription>
-                                {t('staff.remove_body')}
-                            </DialogDescription>
-                            <Form
-                                {...MemberController.destroy.form(member.id)}
-                                options={{ preserveScroll: true }}
-                                errorBag={`remove-${member.id}`}
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <InputError message={errors.member} />
-                                        <DialogFooter className="gap-2">
-                                            <DialogClose asChild>
+                    {!member.isYou && (
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-11 text-destructive-text"
+                                    aria-label={t('staff.remove_label', {
+                                        name: member.name,
+                                    })}
+                                >
+                                    {t('staff.remove')}
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogTitle>
+                                    {t('staff.remove_title', {
+                                        name: member.name,
+                                    })}
+                                </DialogTitle>
+                                <DialogDescription>
+                                    {t('staff.remove_body')}
+                                </DialogDescription>
+                                <Form
+                                    {...MemberController.destroy.form(
+                                        member.id,
+                                    )}
+                                    options={{ preserveScroll: true }}
+                                    errorBag={`remove-${member.id}`}
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <InputError
+                                                message={errors.member}
+                                            />
+                                            <DialogFooter className="gap-2">
+                                                <DialogClose asChild>
+                                                    <Button
+                                                        variant="secondary"
+                                                        className="min-h-11"
+                                                    >
+                                                        {t('common.cancel')}
+                                                    </Button>
+                                                </DialogClose>
                                                 <Button
-                                                    variant="secondary"
+                                                    type="submit"
+                                                    variant="destructive"
                                                     className="min-h-11"
+                                                    disabled={processing}
                                                 >
-                                                    {t('common.cancel')}
+                                                    {t('staff.remove')}
                                                 </Button>
-                                            </DialogClose>
-                                            <Button
-                                                type="submit"
-                                                variant="destructive"
-                                                className="min-h-11"
-                                                disabled={processing}
-                                            >
-                                                {t('staff.remove')}
-                                            </Button>
-                                        </DialogFooter>
-                                    </>
-                                )}
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
-                )}
-            </div>
+                                            </DialogFooter>
+                                        </>
+                                    )}
+                                </Form>
+                            </DialogContent>
+                        </Dialog>
+                    )}
+                </div>
+            )}
         </li>
     );
 }
