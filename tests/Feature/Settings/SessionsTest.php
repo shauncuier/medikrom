@@ -5,6 +5,7 @@ use App\Domain\Audit\AuditLog;
 use App\Domain\Auth\Sessions\Sessions;
 use App\Domain\Auth\Sessions\UserSession;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -100,4 +101,27 @@ test('changing the password revokes other sessions and is audited', function () 
     expect(AuditLog::query()->where('action', AuditAction::AuthPasswordChanged)->sole()->metadata)
         ->toBe(['sessions_revoked' => 1]);
     $this->assertAuthenticatedAs($this->user);
+});
+
+test('a remembered device stays remembered with the new token after its own revocations', function (Closure $revoke) {
+    $recaller = Auth::guard('web')->getRecallerName();
+    asCurrentDevice()->withCookie($recaller, $this->user->id.'|old-token|hash');
+
+    $response = $revoke();
+
+    $token = $this->user->fresh()->remember_token;
+    expect($token)->not->toBe('old-token');
+    $response->assertCookie($recaller);
+    expect(explode('|', (string) $response->getCookie($recaller)->getValue()))
+        ->toHaveCount(3)
+        ->and(explode('|', (string) $response->getCookie($recaller)->getValue())[1])->toBe($token);
+})->with([
+    'password change' => fn () => test()->put(route('user-password.update'), ['current_password' => 'password', 'password' => 'newpass123', 'password_confirmation' => 'newpass123']),
+    'revoke one' => fn () => test()->delete(route('sessions.destroy', Sessions::publicId(test()->phone->id))),
+    'revoke others' => fn () => test()->delete(route('sessions.destroy-others')),
+]);
+
+test('a device that was not remembered gets no remember-me cookie', function () {
+    asCurrentDevice()->delete(route('sessions.destroy-others'))
+        ->assertCookieMissing(Auth::guard('web')->getRecallerName());
 });

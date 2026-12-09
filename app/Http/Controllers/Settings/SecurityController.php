@@ -68,6 +68,7 @@ class SecurityController extends Controller
         ]);
 
         $revoked = $sessions->revokeOthers($user, $request->session()->getId());
+        $sessions->keepThisDeviceRemembered($request, $user);
         Audit::record(AuditAction::AuthPasswordChanged, $user, ['sessions_revoked' => $revoked], $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);

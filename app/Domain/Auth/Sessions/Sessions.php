@@ -5,7 +5,10 @@ namespace App\Domain\Auth\Sessions;
 use App\Domain\Audit\Audit;
 use App\Domain\Audit\AuditAction;
 use App\Models\User;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 /**
@@ -14,6 +17,9 @@ use Illuminate\Support\Str;
  */
 final class Sessions
 {
+    /** SessionGuard's default remember-me lifetime (about five years), unless the guard sets `remember`. */
+    private const REMEMBER_MINUTES = 576000;
+
     /**
      * A stable, non-reversible handle for a session: the real id is the session's secret.
      */
@@ -83,6 +89,27 @@ final class Sessions
         $this->rotateRememberToken($user);
 
         return $count;
+    }
+
+    /**
+     * After the remember-me token was rotated, gives this device a cookie with the new token, so
+     * the person who revoked the other devices stays remembered here. Only when this request came
+     * with a remember-me cookie.
+     */
+    public function keepThisDeviceRemembered(Request $request, User $user): void
+    {
+        $guard = Auth::guard('web');
+
+        if (! $guard instanceof SessionGuard || ! $request->cookies->has($guard->getRecallerName())) {
+            return;
+        }
+
+        $cookies = $guard->getCookieJar();
+        $cookies->queue($cookies->make(
+            $guard->getRecallerName(),
+            $user->getAuthIdentifier().'|'.$user->getRememberToken().'|'.$guard->hashPasswordForCookie($user->getAuthPassword()),
+            config()->integer('auth.guards.web.remember', self::REMEMBER_MINUTES),
+        ));
     }
 
     private function rotateRememberToken(User $user): void

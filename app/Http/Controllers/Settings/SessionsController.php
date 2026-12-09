@@ -28,9 +28,12 @@ class SessionsController extends Controller
 
     public function destroy(Request $request, string $session): RedirectResponse
     {
-        if (! $this->sessions->revoke($request->user() ?? abort(401), $session, $request->session()->getId())) {
+        $user = $request->user() ?? abort(401);
+
+        if (! $this->sessions->revoke($user, $session, $request->session()->getId())) {
             abort(404);
         }
+        $this->sessions->keepThisDeviceRemembered($request, $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('auth.sessions.revoked_one')]);
 
@@ -41,6 +44,7 @@ class SessionsController extends Controller
     {
         $user = $request->user() ?? abort(401);
         $count = $this->sessions->revokeOthers($user, $request->session()->getId());
+        $this->sessions->keepThisDeviceRemembered($request, $user);
 
         Audit::record(AuditAction::AuthSessionRevoked, $user, ['scope' => 'others', 'count' => $count], $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('auth.sessions.revoked_others')]);
