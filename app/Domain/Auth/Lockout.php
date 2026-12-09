@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Fortify;
 
@@ -25,10 +26,19 @@ final class Lockout
     public const MINUTES = 15;
 
     /**
-     * A bcrypt hash (cost 12, the production default) of a random string nobody knows. Checked for
-     * unknown identifiers so they cost the same hashing work as a wrong password on a real account.
+     * A hash of a random string nobody knows, made once with the configured hasher and cost (cached
+     * under a key that changes with the hashing config). Checked for unknown identifiers so they
+     * cost the same hashing work as a wrong password on a real account.
      */
-    public const DUMMY_HASH = '$2y$12$iUF0YfvhS1/QK9Ue3ZMDiO42o.wk4zwqgbDyaEsmA8epXPYadlEa.';
+    public static function dummyHash(): string
+    {
+        $hash = Cache::rememberForever(
+            'auth:dummy-hash:'.hash('sha256', serialize(config('hashing'))),
+            fn () => Hash::make(Str::random(40)),
+        );
+
+        return is_string($hash) ? $hash : Hash::make(Str::random(40));
+    }
 
     public function __invoke(Request $request): ?User
     {
@@ -38,7 +48,7 @@ final class Lockout
         $user = $identifier === null ? null : User::query()->where($identifier->column, $identifier->value)->first();
 
         if ($user === null) {
-            Hash::check($password, self::DUMMY_HASH);
+            Hash::check($password, self::dummyHash());
             $this->failUnknown($identifier === null ? (string) $request->input(Fortify::username()) : $identifier->value);
 
             return null;

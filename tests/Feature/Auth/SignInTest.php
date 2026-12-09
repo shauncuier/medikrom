@@ -142,13 +142,22 @@ test('logging out clears the workspace cookie and is audited', function () {
 });
 
 test('an unknown identifier costs the same password hashing as a known one', function (string $login) {
-    Hash::partialMock()->shouldReceive('check')->once()->with('wrong-password', Lockout::DUMMY_HASH)->andReturnFalse();
+    $dummy = Lockout::dummyHash();
+    Hash::partialMock()->shouldReceive('check')->once()->with('wrong-password', $dummy)->andReturnFalse();
 
     signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
 })->with(['unknown email' => 'nobody@example.com', 'unknown phone' => '01799999999', 'malformed' => 'not an identifier']);
 
-test('the dummy hash is a real bcrypt hash at the production cost', function () {
-    expect(password_get_info(Lockout::DUMMY_HASH))->toMatchArray(['algoName' => 'bcrypt', 'options' => ['cost' => 12]]);
+test('the dummy hash is made once at the configured cost', function () {
+    $hash = Lockout::dummyHash();
+
+    expect(Lockout::dummyHash())->toBe($hash)
+        ->and(Hash::needsRehash($hash))->toBeFalse()
+        ->and(password_get_info($hash)['options']['cost'])->toBe((int) config('hashing.bcrypt.rounds'));
+
+    config(['hashing.bcrypt.rounds' => 5]);
+    Hash::forgetDrivers();
+    expect(password_get_info(Lockout::dummyHash())['options']['cost'])->toBe(5);
 });
 
 test('old failures expire after 15 minutes the same way for known and unknown identifiers', function (string $login) {
