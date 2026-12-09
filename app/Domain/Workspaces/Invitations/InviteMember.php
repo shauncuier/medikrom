@@ -4,13 +4,13 @@ namespace App\Domain\Workspaces\Invitations;
 
 use App\Domain\Audit\Audit;
 use App\Domain\Audit\AuditAction;
+use App\Domain\Auth\StaffMfa;
 use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Notifications\Notifications\InvitationSent;
 use App\Domain\Workspaces\ActionRefused;
 use App\Models\User;
-use App\Domain\Auth\StaffMfa;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;

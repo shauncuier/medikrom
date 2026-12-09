@@ -1,7 +1,10 @@
 <?php
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditLog;
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Organizations\OrganizationRole;
+use App\Domain\Tenancy\Tenancy;
 use App\Models\User;
 
 it('lets the owner rename the practice', function () {
@@ -50,8 +53,8 @@ it('audits a rename with ids only', function () {
 
     $this->actingAs($owner)->patch(route('practice.update'), ['practice_name' => 'New name']);
 
-    $audit = App\Domain\Tenancy\Tenancy::system(fn () => App\Domain\Audit\AuditLog::query()
-        ->where('action', App\Domain\Audit\AuditAction::WorkspacePracticeRenamed)->sole());
+    $audit = Tenancy::system(fn () => AuditLog::query()
+        ->where('action', AuditAction::WorkspacePracticeRenamed)->sole());
 
     expect($audit->entity_id)->toBe($practice->id)
         ->and($audit->practice_doctor_id)->toBe($practice->id)

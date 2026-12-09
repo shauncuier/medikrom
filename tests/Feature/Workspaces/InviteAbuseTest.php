@@ -3,12 +3,15 @@
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Notifications\Sms\FakeSmsGateway;
 use App\Domain\Tenancy\Tenancy;
+use App\Domain\Tenancy\Workspace;
+use App\Domain\Tenancy\WorkspaceType;
 use App\Domain\Workspaces\ActionRefused;
 use App\Domain\Workspaces\Invitations\Invitation;
 use App\Domain\Workspaces\Invitations\InviteMember;
 use App\Domain\Workspaces\Invitations\Recipient;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 
 function abuseOwner(): array
 {
@@ -17,7 +20,7 @@ function abuseOwner(): array
     return [$owner, ownPractice($owner, 'Practice')];
 }
 
-function inviteFrom(User $owner, string $contact): Illuminate\Testing\TestResponse
+function inviteFrom(User $owner, string $contact): TestResponse
 {
     return test()->actingAs($owner)->post(route('invitations.store'), ['contact' => $contact, 'role' => 'RECEPTIONIST']);
 }
@@ -88,7 +91,7 @@ it('refuses to send invitations while staff MFA is required and the inviter has 
     $fake = FakeSmsGateway::install();
     $owner = User::factory()->withPhone()->create();
     $practice = ownPractice($owner, 'Practice');
-    enterWorkspace(new App\Domain\Tenancy\Workspace(App\Domain\Tenancy\WorkspaceType::Practice, $practice->id));
+    enterWorkspace(new Workspace(WorkspaceType::Practice, $practice->id));
 
     expect(fn () => app(InviteMember::class)->invite($practice, $owner, Recipient::phone('+8801812345678'), PracticeRole::Receptionist))
         ->toThrow(ActionRefused::class);
