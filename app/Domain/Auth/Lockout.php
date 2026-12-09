@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Domain\Auth;
+
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditAction;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Fortify;
+
+/**
+ * Fortify's authenticateUsing callback: signs in by phone or email and locks an account for
+ * 15 minutes after 5 wrong passwords. Unknown accounts lock the same way (in the cache), so a
+ * lockout message never reveals that an account exists.
+ */
+final class Lockout
+{
+    public const MAX_FAILURES = 5;
+
+    public const MINUTES = 15;
+
+    public function __invoke(Request $request): ?User
+    {
+        $identifier = LoginIdentifier::parse($request->input(Fortify::username()));
+        $password = (string) $request->input('password');
+
+        $user = $identifier === null ? null : User::query()->where($identifier->column, $identifier->value)->first();
+
+        if ($user === null) {
+            $this->failUnknown($identifier === null ? (string) $request->input(Fortify::username()) : $identifier->value);
+
+            return null;
+        }
+
+        if ($user->isLocked()) {
+            throw $this->locked((int) ceil(now()->diffInSeconds($user->locked_until, true) / 60));
+        }
+
+        if (! Hash::check($password, $user->password)) {
+            $this->failKnown($user);
+
+            return null;
+        }
+
+        if ($user->failed_logins !== 0 || $user->locked_until !== null) {
+            $user->forceFill(['failed_logins' => 0, 'locked_until' => null])->save();
+        }
+
+        // Same as Fortify's default path: upgrade the hash when the cost or algorithm changed.
+        if (config('hashing.rehash_on_login', true) && Hash::needsRehash($user->password)) {
+            $user->forceFill(['password' => $password])->save();
+        }
+
+        return $user;
+    }
+
+    private function failKnown(User $user): void
+    {
+        User::query()->whereKey($user->getKey())->increment('failed_logins');
+        $failures = (int) User::query()->whereKey($user->getKey())->value('failed_logins');
+
+        Log::info('auth.login_failed', ['user_id' => $user->getKey()]);
+
+        if ($failures < self::MAX_FAILURES) {
+            return;
+        }
+
+        $user->forceFill(['failed_logins' => 0, 'locked_until' => now()->addMinutes(self::MINUTES)])->save();
+
+        Audit::record(AuditAction::SecurityLoginLocked, $user, ['failures' => self::MAX_FAILURES, 'minutes' => self::MINUTES]);
+
+        throw $this->locked(self::MINUTES);
+    }
+
+    private function failUnknown(string $identifier): void
+    {
+        $key = 'auth:unknown:'.hash_hmac('sha256', $identifier, (string) config('app.key'));
+        $lockedUntil = Cache::get($key.':locked');
+
+        if (is_int($lockedUntil) && $lockedUntil > now()->getTimestamp()) {
+            throw $this->locked((int) ceil(($lockedUntil - now()->getTimestamp()) / 60));
+        }
+
+        Cache::add($key.':failures', 0, now()->addMinutes(self::MINUTES));
+        $failures = (int) Cache::increment($key.':failures');
+
+        if ($failures >= self::MAX_FAILURES) {
+            Cache::forget($key.':failures');
+            Cache::put($key.':locked', now()->addMinutes(self::MINUTES)->getTimestamp(), now()->addMinutes(self::MINUTES));
+
+            throw $this->locked(self::MINUTES);
+        }
+    }
+
+    private function locked(int $minutes): ValidationException
+    {
+        return ValidationException::withMessages([
+            Fortify::username() => [__('auth.locked', ['minutes' => max(1, $minutes)])],
+        ]);
+    }
+}

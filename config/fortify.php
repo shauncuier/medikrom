@@ -45,7 +45,8 @@ return [
     |
     */
 
-    'username' => 'email',
+    // One "Mobile number or email" field; App\Domain\Auth\Lockout resolves which it is.
+    'username' => 'login',
 
     'email' => 'email',
 

@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Auth\PhonePasswordResetController;
+use App\Http\Controllers\Auth\VerifyPhoneController;
 use App\Http\Controllers\CurrentWorkspaceController;
+use App\Http\Controllers\Dev\SmsOutboxController;
 use App\Http\Controllers\Files\ServeFileController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
@@ -16,7 +19,23 @@ if (app()->environment(['local', 'testing', 'e2e'])) {
     Route::get('dev/components', fn () => Inertia::render('dev/components', [
         'strings' => trans('dev'),
     ]))->name('dev.components');
+
+    // Latest SMS per number, only while SMS_DRIVER=outbox (e2e reads OTPs here).
+    Route::get('dev/sms-outbox', SmsOutboxController::class)->name('dev.sms-outbox');
 }
+
+Route::middleware(['auth', 'throttle:20,1'])->group(function () {
+    Route::get('verify-phone', [VerifyPhoneController::class, 'show'])->name('phone.verify.show');
+    Route::post('verify-phone', [VerifyPhoneController::class, 'store'])->name('phone.verify.store');
+    Route::post('verify-phone/resend', [VerifyPhoneController::class, 'resend'])->name('phone.verify.resend');
+});
+
+Route::middleware(['guest', 'throttle:20,1'])->group(function () {
+    Route::post('password/phone', [PhonePasswordResetController::class, 'store'])->name('password.phone.send');
+    Route::get('password/phone/reset', [PhonePasswordResetController::class, 'edit'])->name('password.phone.edit');
+    Route::post('password/phone/reset', [PhonePasswordResetController::class, 'update'])->name('password.phone.update');
+    Route::post('password/phone/resend', [PhonePasswordResetController::class, 'resend'])->name('password.phone.resend');
+});
 
 Route::put('locale', [LocaleController::class, 'update'])->name('locale.update');
 

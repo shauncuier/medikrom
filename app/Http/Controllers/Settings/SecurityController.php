@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Audit\Audit;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Auth\Sessions\Sessions;
+use App\Domain\Auth\StaffMfa;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
@@ -40,6 +44,7 @@ class SecurityController extends Controller
                     ->all()
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'mfaRequired' => StaffMfa::required() && $user->isStaff() && ! $user->hasMultiFactor(),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {
@@ -55,11 +60,15 @@ class SecurityController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(PasswordUpdateRequest $request): RedirectResponse
+    public function update(PasswordUpdateRequest $request, Sessions $sessions): RedirectResponse
     {
-        ($request->user() ?? abort(401))->update([
+        $user = $request->user() ?? abort(401);
+        $user->update([
             'password' => $request->password,
         ]);
+
+        $revoked = $sessions->revokeOthers($user, $request->session()->getId());
+        Audit::record(AuditAction::AuthPasswordChanged, $user, ['sessions_revoked' => $revoked], $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

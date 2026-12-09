@@ -19,6 +19,10 @@ class ProfileUpdateRequest extends FormRequest
         if (config('fortify.lowercase_usernames') && is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
         }
+
+        if ($this->input('email') === '') {
+            $this->merge(['email' => null]);
+        }
     }
 
     /**
@@ -28,6 +32,9 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules(($this->user() ?? abort(401))->id);
+        $user = $this->user() ?? abort(401);
+
+        // A phone account signs in with its number; an email is optional for it.
+        return $this->profileRules($user->id, emailRequired: $user->phone === null);
     }
 }

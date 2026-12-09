@@ -76,14 +76,12 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // SPEC-identity: 8-128 characters with a letter and a number; the breach check needs the
+        // internet, so it runs in production only.
+        Password::defaults(function (): Password {
+            $rule = Password::min(8)->max(128)->letters()->numbers();
+
+            return app()->isProduction() ? $rule->uncompromised() : $rule;
+        });
     }
 }
