@@ -238,3 +238,14 @@ it('stores invitations for the right channel', function () {
     expect($phone->channel)->toBe(InvitationChannel::Phone)
         ->and($email->channel)->toBe(InvitationChannel::Email);
 });
+
+it('reveals neither the practice nor the number hint once an invitation is no longer pending', function (array $attributes) {
+    [, $token] = pendingInvitation(acceptingPractice(), attributes: $attributes);
+
+    $this->get(route('invitations.show', $token))
+        ->assertInertia(fn ($page) => $page->where('invitation', null)->where('token', null));
+})->with([
+    'expired' => [['expires_at' => now()->subMinute()]],
+    'revoked' => [['revoked_at' => now()]],
+    'accepted' => [['accepted_at' => now()]],
+]);

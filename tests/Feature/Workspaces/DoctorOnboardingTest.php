@@ -175,3 +175,39 @@ it('shows the assistant path explaining how to join with an invitation', functio
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('onboarding/assistant'));
 });
+
+it('treats a double submit as already onboarded instead of failing', function () {
+    $user = User::factory()->withPhone()->create();
+    $create = app(App\Domain\Workspaces\Onboarding\CreatePractice::class);
+
+    $create($user, ['name_en' => 'Karim', 'name_bn' => null, 'bmdc_number' => 'A-1', 'specialty' => 'Medicine'], 'en');
+
+    expect(fn () => $create($user, ['name_en' => 'Karim', 'name_bn' => null, 'bmdc_number' => 'A-2', 'specialty' => 'Medicine'], 'en'))
+        ->toThrow(App\Domain\Workspaces\Onboarding\PracticeAlreadyExists::class);
+
+    expect(DoctorProfile::query()->count())->toBe(1);
+});
+
+it('ignores leading zeros in the BMDC number when checking uniqueness, but stores it as typed', function () {
+    DoctorProfile::factory()->create(['bmdc_number' => 'A-12345', 'bmdc_key' => App\Domain\Workspaces\BmdcNumber::key('A-12345')]);
+    $user = User::factory()->withPhone()->create();
+
+    $this->actingAs($user)->post(route('onboarding.doctor.store'), onboardingInput(['bmdc_number' => 'A-0012345']))
+        ->assertSessionHasErrors(['bmdc_number' => 'This BMDC number is already registered. Contact support.']);
+
+    $this->actingAs($user)->post(route('onboarding.doctor.store'), onboardingInput(['bmdc_number' => 'A-0012346']))
+        ->assertRedirect(route('dashboard'));
+
+    expect(DoctorProfile::query()->where('user_id', $user->id)->sole())
+        ->bmdc_number->toBe('A-0012346')
+        ->bmdc_key->toBe('A12346');
+});
+
+it('builds the BMDC key from letters and digit runs without leading zeros', function (string $typed, string $key) {
+    expect(App\Domain\Workspaces\BmdcNumber::key(App\Domain\Workspaces\BmdcNumber::normalize($typed)))->toBe($key);
+})->with([
+    ['A-012345', 'A12345'],
+    ['00123', '123'],
+    ['A-0', 'A0'],
+    ['B 007/01', 'B71'],
+]);

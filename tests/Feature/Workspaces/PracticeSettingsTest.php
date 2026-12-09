@@ -43,3 +43,17 @@ it('is not offered for organization workspaces', function () {
 
     $this->actingAs($user)->get(route('practice.edit'))->assertNotFound();
 });
+
+it('audits a rename with ids only', function () {
+    $owner = User::factory()->withPhone()->create();
+    $practice = ownPractice($owner, 'Old name');
+
+    $this->actingAs($owner)->patch(route('practice.update'), ['practice_name' => 'New name']);
+
+    $audit = App\Domain\Tenancy\Tenancy::system(fn () => App\Domain\Audit\AuditLog::query()
+        ->where('action', App\Domain\Audit\AuditAction::WorkspacePracticeRenamed)->sole());
+
+    expect($audit->entity_id)->toBe($practice->id)
+        ->and($audit->practice_doctor_id)->toBe($practice->id)
+        ->and(json_encode($audit->metadata))->not->toContain('name');
+});
