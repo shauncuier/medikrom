@@ -31,22 +31,26 @@ class AcceptInvitationController extends Controller
         }
 
         $invitation = AcceptInvitation::find($token);
+        $state = $invitation?->state() ?? InvitationState::Invalid;
+        // Only a live invitation names the practice and the number hint; a used, cancelled or
+        // expired link (which may have been forwarded or leaked) reveals nothing but its state.
+        $pending = $state === InvitationState::Pending ? $invitation : null;
 
-        if (! $user instanceof User && $invitation !== null) {
+        if (! $user instanceof User && $pending !== null) {
             $request->session()->put('url.intended', route('invitations.show', $token));
         }
 
         $response = Inertia::render('invitations/accept', [
-            'token' => $invitation === null ? null : $token,
-            'state' => ($invitation?->state() ?? InvitationState::Invalid)->value,
-            'invitation' => $invitation === null ? null : [
-                'workspace' => $invitation->practice?->workspaceName() ?? (string) $invitation->organization?->name,
-                'recipient' => $invitation->displayRecipient(),
-                'channel' => $invitation->channel->value,
-                'role' => $invitation->role,
+            'token' => $pending === null ? null : $token,
+            'state' => $state->value,
+            'invitation' => $pending === null ? null : [
+                'workspace' => $pending->practice?->workspaceName() ?? (string) $pending->organization?->name,
+                'recipient' => $pending->displayRecipient(),
+                'channel' => $pending->channel->value,
+                'role' => $pending->role,
             ],
             'signedIn' => $user instanceof User,
-            'matches' => $user instanceof User && $invitation !== null && $invitation->isFor($user),
+            'matches' => $user instanceof User && $pending !== null && $pending->isFor($user),
         ])->toResponse($request);
 
         // The token is in the path: never leak it to another site through the Referer header.
