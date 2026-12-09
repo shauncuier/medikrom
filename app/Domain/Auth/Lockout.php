@@ -23,6 +23,12 @@ final class Lockout
 
     public const MINUTES = 15;
 
+    /**
+     * A bcrypt hash (cost 12, the production default) of a random string nobody knows. Checked for
+     * unknown identifiers so they cost the same hashing work as a wrong password on a real account.
+     */
+    public const DUMMY_HASH = '$2y$12$iUF0YfvhS1/QK9Ue3ZMDiO42o.wk4zwqgbDyaEsmA8epXPYadlEa.';
+
     public function __invoke(Request $request): ?User
     {
         $identifier = LoginIdentifier::parse($request->input(Fortify::username()));
@@ -31,6 +37,7 @@ final class Lockout
         $user = $identifier === null ? null : User::query()->where($identifier->column, $identifier->value)->first();
 
         if ($user === null) {
+            Hash::check($password, self::DUMMY_HASH);
             $this->failUnknown($identifier === null ? (string) $request->input(Fortify::username()) : $identifier->value);
 
             return null;

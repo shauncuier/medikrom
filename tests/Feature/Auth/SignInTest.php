@@ -2,8 +2,10 @@
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLog;
+use App\Domain\Auth\Lockout;
 use App\Http\Middleware\ResolveTenant;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 
@@ -137,4 +139,14 @@ test('logging out clears the workspace cookie and is audited', function () {
 
     $this->assertGuest();
     expect(AuditLog::query()->where('action', AuditAction::AuthLogout)->sole()->actor_user_id)->toBe($user->id);
+});
+
+test('an unknown identifier costs the same password hashing as a known one', function (string $login) {
+    Hash::partialMock()->shouldReceive('check')->once()->with('wrong-password', Lockout::DUMMY_HASH)->andReturnFalse();
+
+    signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
+})->with(['unknown email' => 'nobody@example.com', 'unknown phone' => '01799999999', 'malformed' => 'not an identifier']);
+
+test('the dummy hash is a real bcrypt hash at the production cost', function () {
+    expect(password_get_info(Lockout::DUMMY_HASH))->toMatchArray(['algoName' => 'bcrypt', 'options' => ['cost' => 12]]);
 });
