@@ -25,6 +25,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Fortify;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use LogicException;
@@ -32,8 +34,12 @@ use LogicException;
 /**
  * @property string $id
  * @property string $name
- * @property string $email
+ * @property string|null $email
  * @property Carbon|null $email_verified_at
+ * @property string|null $phone
+ * @property Carbon|null $phone_verified_at
+ * @property Carbon|null $locked_until
+ * @property int $failed_logins
  * @property string $password
  * @property string|null $locale
  * @property bool $is_demo
@@ -44,8 +50,8 @@ use LogicException;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'locale'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'locked_until', 'failed_logins'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -60,6 +66,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'locked_until' => 'datetime',
+            'failed_logins' => 'integer',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_demo' => 'boolean',
@@ -70,6 +79,55 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function preferredLocale(): ?string
     {
         return $this->locale;
+    }
+
+    /** The sms channel's route: the normalised +8801… number, or null for email-only accounts. */
+    public function routeNotificationForSms(): ?string
+    {
+        return $this->phone;
+    }
+
+    /** Phone-only accounts have no mailbox to verify; they verify their phone by SMS code instead. */
+    public function sendEmailVerificationNotification(): void
+    {
+        if ($this->email !== null) {
+            parent::sendEmailVerificationNotification();
+        }
+    }
+
+    /** An account is verified once the phone or the email it signs in with has been proven. */
+    public function isVerified(): bool
+    {
+        return $this->phone_verified_at !== null || $this->email_verified_at !== null;
+    }
+
+    /** Confirmed TOTP or at least one passkey. */
+    public function hasMultiFactor(): bool
+    {
+        return $this->hasEnabledTwoFactorAuthentication() || $this->passkeys()->exists();
+    }
+
+    /** Anyone who works in a workspace or holds a doctor/admin platform role; patients-only accounts are not staff. */
+    public function isStaff(): bool
+    {
+        return $this->organizationMemberships()->exists()
+            || $this->practiceMemberships()->exists()
+            || $this->platformRoles()->whereIn('role', [PlatformRole::Doctor->value, PlatformRole::SuperAdmin->value])->exists();
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->locked_until !== null && $this->locked_until->isFuture();
+    }
+
+    /** The label shown in authenticator apps: email, else phone. */
+    public function twoFactorQrCodeUrl(): string
+    {
+        return app(TwoFactorAuthenticationProvider::class)->qrCodeUrl(
+            (string) config('app.name'),
+            $this->email ?? (string) $this->phone,
+            Fortify::currentEncrypter()->decrypt((string) $this->two_factor_secret),
+        );
     }
 
     /** @return HasMany<UserRole, $this> */

@@ -15,4 +15,11 @@ enum AuditAction: string
     case FileStored = 'file.stored';
     case FileViewed = 'file.viewed';
     case SecurityMalwareBlocked = 'security.malware_blocked';
+    case AuthLogin = 'auth.login';
+    case AuthLogout = 'auth.logout';
+    case SecurityLoginLocked = 'security.login_locked';
+    case AuthPasswordReset = 'auth.password_reset';
+    case AuthPasswordChanged = 'auth.password_changed';
+    case AuthSessionRevoked = 'auth.session_revoked';
+    case AuthPhoneVerified = 'auth.phone_verified';
 }

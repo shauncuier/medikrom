@@ -1,0 +1,23 @@
+<?php
+
+use App\Domain\Audit\AuditAction;
+
+test('audit action values are pinned: stored rows reference them', function () {
+    expect(array_map(fn (AuditAction $action) => [$action->name, $action->value], AuditAction::cases()))->toBe([
+        ['TenancySystem', 'tenancy.system'],
+        ['WorkspaceSwitch', 'workspace.switch'],
+        ['SecurityCrossTenantDenied', 'security.cross_tenant_denied'],
+        ['NotificationOtpSent', 'notification.otp_sent'],
+        ['NotificationInvitationSent', 'notification.invitation_sent'],
+        ['FileStored', 'file.stored'],
+        ['FileViewed', 'file.viewed'],
+        ['SecurityMalwareBlocked', 'security.malware_blocked'],
+        ['AuthLogin', 'auth.login'],
+        ['AuthLogout', 'auth.logout'],
+        ['SecurityLoginLocked', 'security.login_locked'],
+        ['AuthPasswordReset', 'auth.password_reset'],
+        ['AuthPasswordChanged', 'auth.password_changed'],
+        ['AuthSessionRevoked', 'auth.session_revoked'],
+        ['AuthPhoneVerified', 'auth.phone_verified'],
+    ]);
+});
