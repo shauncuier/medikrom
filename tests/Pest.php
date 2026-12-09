@@ -11,6 +11,7 @@ use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /*
@@ -27,6 +28,10 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// Files::store refuses to run inside a transaction, so leave the one RefreshDatabase opens (the
+// in-memory database is rebuilt for every test anyway).
+pest()->beforeEach(fn () => DB::rollBack(0))->in('Feature/Files');
 
 /*
 |--------------------------------------------------------------------------

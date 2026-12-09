@@ -1,6 +1,6 @@
 # Spec: files — V1
 
-Status: **approved by default** 2026-12-07. Module id: `files` ([capability map](capability-map.md)). Depends on `foundation`, `audit-log`.
+Status: **implemented** 2026-12-09 (approved by default 2026-12-07). Signed URLs are reusable until expiry with authorization re-checked per request; see `docs/STATUS.md`. Module id: `files` ([capability map](capability-map.md)). Depends on `foundation`, `audit-log`.
 Sources: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §23 (uploads scanned, fail closed, signed short-lived URLs), §9 (`file_assets`).
 
 ## Assumptions

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CurrentWorkspaceController;
+use App\Http\Controllers\Files\ServeFileController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReadAllNotificationsController;
@@ -33,5 +34,11 @@ Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {
 Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])
     ->middleware(['auth', 'verified'])
     ->name('workspaces.current.store');
+
+// The signed middleware is listed before auth, so a tampered or expired link is refused before the
+// session is consulted; the controller then authorizes the file itself.
+Route::get('files/{file}', ServeFileController::class)
+    ->middleware(['signed', 'auth'])
+    ->name('files.show');
 
 require __DIR__.'/settings.php';

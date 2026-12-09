@@ -2,6 +2,7 @@
 
 use App\Domain\Audit\AuditLog;
 use App\Domain\Doctors\Models\PracticeMember;
+use App\Domain\Files\FileAsset;
 use App\Domain\Notifications\Logs\EmailLog;
 use App\Domain\Notifications\Logs\SmsLog;
 use App\Domain\Organizations\Models\OrganizationMember;
@@ -22,6 +23,7 @@ final class TenancyExhaustivenessTest
         AuditLog::class => 'Platform-wide log; rows may have no workspace; read only via Tenancy::system().',
         SmsLog::class => 'Platform-wide delivery log (like audit_logs); rows may have no workspace; read only via Tenancy::system().',
         EmailLog::class => 'Platform-wide delivery log (like audit_logs); rows may have no workspace; read only via Tenancy::system().',
+        FileAsset::class => 'Platform-level upload; rows may have no workspace; read only through FileAssetPolicy and signed URLs.',
     ];
 
     public const TENANT_COLUMNS = ['organization_id', 'practice_doctor_id', 'patient_id'];

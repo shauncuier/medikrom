@@ -8,6 +8,7 @@ use App\Domain\Notifications\MedikromNotification;
 use App\Domain\Notifications\Notifications\InvitationSent;
 use App\Domain\Notifications\Notifications\OtpCode;
 use App\Domain\Notifications\Sms\FakeSmsGateway;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -15,8 +16,8 @@ use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Notification;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Str;
 
@@ -34,7 +35,7 @@ it('keeps the code and phone digits out of the queued job payload', function () 
 });
 
 it('prunes failed jobs after a week', function () {
-    $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
+    $event = collect(app(Schedule::class)->events())
         ->first(fn ($event) => str_contains($event->command, 'queue:prune-failed'));
 
     expect($event)->not->toBeNull()

@@ -12,15 +12,29 @@ Renamed to Medikrom (মেডিক্রম): config, mail and logging fallbac
 
 Spec: `docs/superpowers/specs/SPEC-notifications.md`. Laravel notifications with a custom `sms` channel and a logging wrapper around `mail`; `MedikromNotification` base (queued SMS/email, 3 tries, backoff 30 s / 2 min / 10 min; inbox row written at once). `SmsGateway` (log driver default, `FakeSmsGateway` for tests), `SmsContentGuard` (SMS-safe variables, 70/160-character segments), `App\Support\Phone`, `sms_logs` / `email_logs` (hashed recipient, no body), `OtpCode` and `InvitationSent` with EN/BN templates, `notification.otp_sent` / `notification.invitation_sent` audit rows, `/notifications` inbox and header bell.
 
+## Module: files (done 2026-12-09)
+
+Spec: `docs/superpowers/specs/SPEC-files.md`. `Files::store` checks the real file type (finfo), size and purpose rules, scans before storing (`FileScanner`: `clamav`, `fake`, `none`), re-encodes images with GD (drops EXIF/GPS and appended data, applies orientation, rejects over 40 MP or 10,000 px a side), stores privately at `{purpose}/{uuid7}` and audits `file.stored`, `file.viewed`, `security.malware_blocked`. Files are served only through short-lived signed URLs with the policy re-checked on every request (`nosniff`, `private, no-store`, CSP sandbox).
+
 ## Known gaps
 
 - SMS provider not chosen: log driver only (D5).
 - Notifications follow-ups:
-    - Delivery attempts are counted by the channel; a job killed by a timeout or a worker crash is not counted, so its log row can stay `queued`.
-    - Production SMS over the segment limit is cut before the first variable that does not fit and the event link is appended; there is no alert yet.
+    - A row left `queued` by a crashed or timed-out job is marked `failed` (`stale`) by `notifications:fail-stale` after 20 minutes; the scheduler must run in production.
+    - Production SMS over the segment limit drops only the event link and re-appends it; any other variable that would be cut throws. No alert yet.
+    - Recipient hashes use `APP_KEY`; rotating it breaks lookups by recipient (a dedicated pepper is a follow-up).
     - Users have no phone number yet, so signed-in users get OTP codes by email only; `identity` adds the phone and the `sms` route.
     - `sms_logs` / `email_logs` reads are not yet restricted to `Tenancy::system()` (no reader exists until `admin-console`).
     - Inbox shows all unread and the newest 50 read notifications; no pagination yet.
+
+- Files follow-ups:
+    - **Production must set `FILES_SCANNER=clamav`** plus `FILES_CLAMAV_SOCKET` or host/port; any other scanner refuses every upload outside local/testing/e2e. Production also needs the GD extension.
+    - `Files::store` refuses to run inside a database transaction (so the malware audit row cannot be rolled back); callers store first, then write their own rows.
+    - Super admins can read verification files only inside `Tenancy::system()`; `admin-console` needs its own audited serve route that enters system mode.
+    - Signed URLs are reusable until they expire (5 minutes); authorization is re-checked on each request. The spec's "works once" wording should say this.
+    - Bytes are written before the row; a caller's later rollback can orphan bytes. The retention job should sweep orphans.
+    - Every inline load writes a `file.viewed` row (repeats and HEAD requests included).
+    - All practice members can read signature images; consider restricting by role. Patient attachments must add tenant scoping before reusing `FileAsset` queries.
 
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.
