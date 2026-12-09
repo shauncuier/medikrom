@@ -104,3 +104,10 @@ Deviations and choices where the spec was silent (conservative choice taken):
 19. **Safe names:** practice names and doctor names refuse links, domains, 5+ digit runs, control characters and bidi overrides (EN/BN message), on onboarding and rename.
 20. **Smaller fixes:** concurrent invites rotate the one open row; case-insensitive member email match; double-submitted wizard → dashboard; `workspace.practice_renamed` audit; non-pending links reveal nothing; per-IP OTP cap clamped to 5 outside local/testing/e2e; BMDC keys ignore leading zeros (backfill migration stops on collisions).
 21. **PostgreSQL:** the last-owner race test runs only on PostgreSQL and must pass in a PostgreSQL CI job before production.
+
+### Fix wave 2 (re-review, 2026-12-09)
+
+22. **Names:** NFKC first; format characters refused except ZWNJ/ZWJ; any dotted domain (`x.yy` with no space after the dot) refused, so "Dr.Me" is refused (accepted); 7+ digits across separators or 5+ unbroken refused.
+23. **Inviter name in email:** used only when it passes the same check, else the practice name (simpler than changing the templates).
+24. **Invite clash:** retried once; a second clash is refused cleanly.
+25. **Runbooks:** founder succession (no in-app transfer in V1) and a pre-deploy BMDC key collision check are in `docs/STATUS.md`.
