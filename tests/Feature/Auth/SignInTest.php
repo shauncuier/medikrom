@@ -199,3 +199,25 @@ test('a locked known account and a locked unknown identifier do the same hashing
 
     signIn($login)->assertSessionHasErrors(['login' => __('auth.locked', ['minutes' => 15])]);
 })->with(['known account' => '01712345678', 'unknown account' => '01799999999']);
+
+test('a failure count with no time of last failure has expired', function () {
+    User::factory()->withPhone()->create(['phone' => '+8801712345678', 'failed_logins' => 4, 'last_failed_at' => null]);
+
+    signIn('01712345678', 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
+});
+
+test('a parallel failure landing between the read and the write is still counted', function () {
+    $user = User::factory()->withPhone()->create(['phone' => '+8801712345678', 'failed_logins' => 3, 'last_failed_at' => now()]);
+    $reads = 0;
+    User::retrieved(function (User $retrieved) use ($user, &$reads) {
+        // Read 1 is the sign-in lookup, read 2 the failure count: another request fails right then.
+        if ($retrieved->is($user) && ++$reads === 2) {
+            User::query()->whereKey($user->id)->update(['failed_logins' => 4, 'last_failed_at' => now()->addSecond()]);
+        }
+    });
+
+    signIn('01712345678', 'wrong-password')->assertSessionHasErrors(['login' => __('auth.locked', ['minutes' => 15])]);
+
+    expect($user->fresh()->locked_until)->not->toBeNull()
+        ->and(AuditLog::query()->where('action', AuditAction::SecurityLoginLocked)->count())->toBe(1);
+});

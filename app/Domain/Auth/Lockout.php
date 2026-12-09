@@ -5,6 +5,7 @@ namespace App\Domain\Auth;
 use App\Domain\Audit\Audit;
 use App\Domain\Audit\AuditAction;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -79,26 +80,49 @@ final class Lockout
         return $user;
     }
 
+    /**
+     * Counts a wrong password with a compare-and-swap on (failed_logins, last_failed_at), so parallel
+     * failures are neither lost nor double-counted and exactly one of them applies the lock.
+     * Failures stop counting once the last one is MINUTES old; a count with no time never counts.
+     */
     private function failKnown(User $user): void
     {
-        $account = User::query()->whereKey($user->getKey());
-
-        // Failures older than the window no longer count, exactly as for unknown identifiers.
-        (clone $account)->where('last_failed_at', '<=', now()->subMinutes(self::MINUTES))->update(['failed_logins' => 0]);
-        (clone $account)->increment('failed_logins', 1, ['last_failed_at' => now()]);
-        $failures = (int) (clone $account)->value('failed_logins');
-
         Log::info('auth.login_failed', ['user_id' => $user->getKey()]);
 
-        if ($failures < self::MAX_FAILURES) {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $row = User::query()->whereKey($user->getKey())->first(['id', 'failed_logins', 'last_failed_at']);
+
+            if ($row === null) {
+                return;
+            }
+
+            $lastFailedAt = $row->getRawOriginal('last_failed_at');
+            $recent = $row->last_failed_at !== null && $row->last_failed_at->isAfter(now()->subMinutes(self::MINUTES));
+            $failures = ($recent ? $row->failed_logins : 0) + 1;
+            $locks = $failures >= self::MAX_FAILURES;
+
+            $swapped = User::query()
+                ->whereKey($user->getKey())
+                ->where('failed_logins', $row->failed_logins)
+                ->where(fn (Builder $query) => $lastFailedAt === null
+                    ? $query->whereNull('last_failed_at')
+                    : $query->where('last_failed_at', $lastFailedAt))
+                ->update($locks
+                    ? ['failed_logins' => 0, 'last_failed_at' => null, 'locked_until' => now()->addMinutes(self::MINUTES)]
+                    : ['failed_logins' => $failures, 'last_failed_at' => now()]);
+
+            if ($swapped === 0) {
+                continue;
+            }
+
+            if ($locks) {
+                Audit::record(AuditAction::SecurityLoginLocked, $user, ['failures' => self::MAX_FAILURES, 'minutes' => self::MINUTES]);
+
+                throw $this->locked(self::MINUTES);
+            }
+
             return;
         }
-
-        $user->forceFill(['failed_logins' => 0, 'last_failed_at' => null, 'locked_until' => now()->addMinutes(self::MINUTES)])->save();
-
-        Audit::record(AuditAction::SecurityLoginLocked, $user, ['failures' => self::MAX_FAILURES, 'minutes' => self::MINUTES]);
-
-        throw $this->locked(self::MINUTES);
     }
 
     private function failUnknown(string $identifier): void
