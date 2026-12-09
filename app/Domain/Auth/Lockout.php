@@ -33,12 +33,10 @@ final class Lockout
      */
     public static function dummyHash(): string
     {
-        $hash = Cache::rememberForever(
+        return Cache::rememberForever(
             'auth:dummy-hash:'.hash('sha256', serialize(config('hashing'))),
-            fn () => Hash::make(Str::random(40)),
+            fn (): string => Hash::make(Str::random(40)),
         );
-
-        return is_string($hash) ? $hash : Hash::make(Str::random(40));
     }
 
     public function __invoke(Request $request): ?User
