@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Auth\Sessions\SessionDriverCheck;
 use App\Domain\Files\FileScanner;
 use App\Domain\Files\Scanners\ClamAvScanner;
 use App\Domain\Files\Scanners\FakeScanner;
@@ -58,6 +59,10 @@ class AppServiceProvider extends ServiceProvider
 
         Notification::extend('sms', fn ($app) => $app->make(SmsChannel::class));
         Notification::extend('mail', fn ($app) => $app->make(LoggedMailChannel::class));
+
+        if (! app()->runningInConsole()) {
+            SessionDriverCheck::warnIfUntracked();
+        }
 
         // The e2e server must serve built assets even while a dev server's public/hot exists.
         if (app()->environment('e2e')) {
