@@ -57,6 +57,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUuids, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    /** Hours an unproven phone account keeps its number before it can be replaced or purged. */
+    public const STALE_UNVERIFIED_HOURS = 24;
+
     /**
      * Get the attributes that should be cast.
      *
@@ -112,6 +115,26 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function hasUnprovenPhone(): bool
     {
         return $this->phone !== null && $this->phone_verified_at === null;
+    }
+
+    /**
+     * Phone accounts whose number was never proven within STALE_UNVERIFIED_HOURS and that hold no
+     * workspace membership or platform role: nobody has shown they own the number, so the number
+     * is freed for a new sign-up and the row is purged.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeStaleUnverifiedPhone(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('phone')
+            ->whereNull('phone_verified_at')
+            ->where('created_at', '<=', now()->subHours(self::STALE_UNVERIFIED_HOURS))
+            ->whereDoesntHave('organizationMemberships')
+            ->whereDoesntHave('practiceMemberships')
+            ->whereDoesntHave('platformRoles')
+            ->whereDoesntHave('doctorProfile');
     }
 
     /** Confirmed TOTP or at least one passkey. */

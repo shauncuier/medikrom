@@ -106,3 +106,27 @@ test('the SMS is in Bangla when the guest never chose a language', function () {
 
     expect($this->sms->sent()[0]->locale)->toBe('bn');
 });
+
+test('a number held by an account nobody verified for a day is freed for a new sign-up', function () {
+    $stale = User::factory()->unverifiedPhone()->create(['phone' => '+8801712345678', 'created_at' => now()->subHours(25)]);
+
+    signUp()->assertSessionHasNoErrors()->assertRedirect(route('dashboard', absolute: false));
+
+    $user = User::query()->sole();
+    expect($user->id)->not->toBe($stale->id)
+        ->and($user->phone)->toBe('+8801712345678')
+        ->and($user->name)->toBe('Karim Uddin');
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a number stays taken while its account is verified, recent or in a workspace', function (Closure $holder) {
+    $holder();
+
+    signUp()->assertSessionHasErrors(['login' => __('auth.already_registered')]);
+
+    expect(User::query()->where('phone', '+8801712345678')->sole()->created_at->isBefore(now()->subHour()))->toBeTrue();
+})->with([
+    'unverified for less than a day' => fn () => User::factory()->unverifiedPhone()->create(['phone' => '+8801712345678', 'created_at' => now()->subHours(23)]),
+    'verified' => fn () => User::factory()->withPhone()->create(['phone' => '+8801712345678', 'created_at' => now()->subDays(3)]),
+    'unverified but a practice member' => fn () => joinPractice(User::factory()->unverifiedPhone()->create(['phone' => '+8801712345678', 'created_at' => now()->subDays(3)])),
+]);

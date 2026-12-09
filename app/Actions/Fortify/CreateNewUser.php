@@ -10,6 +10,7 @@ use App\Domain\Auth\Otp\OtpService;
 use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -49,17 +50,24 @@ class CreateNewUser implements CreatesNewUsers
             ])->validate();
         }
 
-        if (User::query()->where($identifier->column, $identifier->value)->exists()) {
-            throw $this->alreadyRegistered();
-        }
-
         try {
-            $user = User::query()->create([
-                'name' => $input['name'],
-                $identifier->column => $identifier->value,
-                'password' => $input['password'],
-                'locale' => SetLocale::fromCookie(request()),
-            ]);
+            $user = DB::transaction(function () use ($identifier, $input) {
+                // A number nobody proved within a day is free again: the stale account is replaced.
+                if ($identifier->isPhone()) {
+                    User::query()->where('phone', $identifier->value)->staleUnverifiedPhone()->get()->each->delete();
+                }
+
+                if (User::query()->where($identifier->column, $identifier->value)->exists()) {
+                    throw $this->alreadyRegistered();
+                }
+
+                return User::query()->create([
+                    'name' => $input['name'],
+                    $identifier->column => $identifier->value,
+                    'password' => $input['password'],
+                    'locale' => SetLocale::fromCookie(request()),
+                ]);
+            });
         } catch (UniqueConstraintViolationException) {
             throw $this->alreadyRegistered();
         }
