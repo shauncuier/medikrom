@@ -38,7 +38,7 @@ it('lets the owner make a receptionist an owner and back, audited', function () 
 
 it('never demotes the last owner', function () {
     $owner = User::factory()->withPhone()->create();
-    $practice = ownPractice($owner);
+    joinPractice($owner, PracticeRole::Owner); // not the founder, so only the last-owner rule applies
     $membership = membershipOf($owner);
 
     $this->actingAs($owner)->patch(route('members.update', $membership->id), ['role' => 'RECEPTIONIST'])
@@ -50,7 +50,7 @@ it('never demotes the last owner', function () {
 
 it('never removes the last owner', function () {
     $owner = User::factory()->withPhone()->create();
-    ownPractice($owner);
+    joinPractice($owner, PracticeRole::Owner); // not the founder, so only the last-owner rule applies
     $membership = membershipOf($owner);
 
     $this->actingAs($owner)->delete(route('members.destroy', $membership->id))->assertSessionHasErrors('member');
@@ -60,23 +60,24 @@ it('never removes the last owner', function () {
 
 it('never lets the last owner leave', function () {
     $owner = User::factory()->withPhone()->create();
-    ownPractice($owner);
+    joinPractice($owner, PracticeRole::Owner); // not the founder, so only the last-owner rule applies
 
     $this->actingAs($owner)->post(route('workspace.leave'))->assertSessionHasErrors('member');
 
     expect(membershipOf($owner))->not->toBeNull();
 });
 
-it('lets an owner leave or be removed once another owner exists', function () {
+it('lets a second owner leave once another owner exists, but never removes the founder', function () {
     $owner = User::factory()->withPhone()->create();
     $practice = ownPractice($owner);
     $second = User::factory()->withPhone()->create();
     joinPracticeAs($practice, $second, PracticeRole::Owner);
 
-    $this->actingAs($owner)->post(route('workspace.leave'))->assertRedirect(route('dashboard'));
-    expect(membershipOf($owner))->toBeNull();
+    $this->actingAs($second)->delete(route('members.destroy', membershipOf($owner)->id))->assertSessionHasErrors('member');
+    expect(membershipOf($owner))->not->toBeNull();
 
-    $this->actingAs($second)->delete(route('members.destroy', membershipOf($second)->id))->assertSessionHasErrors('member');
+    $this->actingAs($second)->post(route('workspace.leave'))->assertRedirect(route('dashboard'));
+    expect(membershipOf($second))->toBeNull();
 });
 
 it('removes a member, who loses access on the next request', function () {

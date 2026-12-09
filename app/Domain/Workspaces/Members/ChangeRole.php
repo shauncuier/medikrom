@@ -7,6 +7,7 @@ use App\Domain\Audit\AuditAction;
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Workspaces\ActionRefused;
+use App\Domain\Workspaces\FounderGuard;
 use App\Domain\Workspaces\LastOwnerGuard;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +22,7 @@ final class ChangeRole
 
         DB::transaction(function () use ($member, $role) {
             if ($role !== PracticeRole::Owner) {
+                FounderGuard::assertNotFounder($member);
                 LastOwnerGuard::assertNotLastOwner($member);
             }
 

@@ -377,6 +377,7 @@ return [
             'too_many_pending' => 'You have :max invitations waiting. Revoke one before sending another.',
             'rate_limited' => 'Too many invitations sent. Try again in :minutes minutes.',
             'resend_mismatch' => 'That is not the number or email this invitation was sent to.',
+            'founder' => 'The doctor who founded this practice always stays its owner.',
             'last_owner' => 'A practice needs at least one owner. Make someone else an owner first.',
         ],
     ],

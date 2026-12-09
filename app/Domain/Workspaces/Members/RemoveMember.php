@@ -6,6 +6,7 @@ use App\Domain\Audit\Audit;
 use App\Domain\Audit\AuditAction;
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Workspaces\ActionRefused;
+use App\Domain\Workspaces\FounderGuard;
 use App\Domain\Workspaces\LastOwnerGuard;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +24,7 @@ final class RemoveMember
     public function __invoke(PracticeMember $member, string $reason): void
     {
         DB::transaction(function () use ($member, $reason) {
+            FounderGuard::assertNotFounder($member);
             LastOwnerGuard::assertNotLastOwner($member);
 
             $member->delete();

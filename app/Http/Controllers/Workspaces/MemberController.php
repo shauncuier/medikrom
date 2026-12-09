@@ -40,6 +40,7 @@ class MemberController extends Controller
             ->with('user:id,name,phone,email')
             ->get()
             ->sortBy([
+                fn (PracticeMember $a, PracticeMember $b) => ($b->user_id === $practice->user_id) <=> ($a->user_id === $practice->user_id),
                 fn (PracticeMember $a, PracticeMember $b) => ($a->role === PracticeRole::Owner ? 0 : 1) <=> ($b->role === PracticeRole::Owner ? 0 : 1),
                 fn (PracticeMember $a, PracticeMember $b) => strnatcasecmp((string) $a->user?->name, (string) $b->user?->name),
             ])
@@ -50,6 +51,7 @@ class MemberController extends Controller
                 'contact' => self::maskedContact($member),
                 'role' => $member->role->value,
                 'isYou' => $member->user_id === $userId,
+                'isFounder' => $member->user_id === $practice->user_id,
             ]);
 
         $invitations = Invitation::query()->open()->latest()->get()->map(fn (Invitation $invitation) => [
