@@ -13,6 +13,18 @@ dataset('unsafe practice names', [
     'bangla digits' => ['কল ০১৭১২৩'],
     'control character' => ["Dr. Karim\u{0007}"],
     'bidi override' => ["Dr. \u{202E}Karim"],
+    'spaced phone number' => ['Call 0171 234 5678'],
+    'dashed phone number' => ['Call 017-1234-56'],
+    'spaced bangla phone' => ['কল ০১৭ ১২৩ ৪৫৬৭'],
+    'any tld' => ['evil.click'],
+    'fullwidth dot' => ["evil\u{FF0E}com"],
+    'ideographic dot' => ["evil\u{3002}com"],
+    'zero width space in domain' => ["evil.\u{200B}com"],
+    'word joiner' => ["Dr\u{2060}Karim"],
+    'byte order mark' => ["Karim\u{FEFF}"],
+    'left-to-right mark' => ["Karim\u{200E}"],
+    'fullwidth letters domain' => ["ｅｖｉｌ.ｃｏｍ"],
+    'dr dot me' => ['Dr.Me'],
 ]);
 
 it('refuses links, long numbers and control characters in a practice rename', function (string $name) {
@@ -64,4 +76,9 @@ it('accepts ordinary names in both scripts', function (string $name) {
     'Gulshan Chamber 2',
     'Room 1204',
     'ক্ষ্‍ত্র চেম্বার',
+    "কর\u{200C}িম",
+    "র\u{200D}্য",
+    'ডা. করিম চেম্বার',
+    'House 12, Road 5',
+    'Dr. Karim Chamber',
 ]);

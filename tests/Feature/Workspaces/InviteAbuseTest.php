@@ -136,3 +136,44 @@ it('treats an email member as already in the practice whatever the case', functi
     inviteFrom($owner, 'assistant@example.com')
         ->assertSessionHasErrors(['contact' => 'This person is already in your practice.']);
 });
+
+it('keeps an unsafe inviter account name out of the invitation email', function (string $name, string $expected) {
+    Illuminate\Support\Facades\Notification::fake();
+    $owner = User::factory()->withPhone()->withTwoFactor()->create(['name' => $name]);
+    ownPractice($owner, 'Gulshan Chamber');
+
+    inviteFrom($owner, 'assistant@example.com')->assertSessionHasNoErrors();
+
+    Illuminate\Support\Facades\Notification::assertSentOnDemand(
+        App\Domain\Notifications\Notifications\InvitationSent::class,
+        fn ($notification) => $notification->inviterName === $expected,
+    );
+})->with([
+    'unsafe' => ['Visit evil.click now', 'Gulshan Chamber'],
+    'safe' => ['Karim Uddin', 'Karim Uddin'],
+]);
+
+it('retries once when the competing open invitation is gone, and refuses cleanly if it keeps failing', function (int $failures, bool $succeeds) {
+    FakeSmsGateway::install();
+    [$owner] = abuseOwner();
+
+    $left = $failures;
+    Invitation::creating(function () use (&$left) {
+        if ($left-- > 0) {
+            throw new Illuminate\Database\UniqueConstraintViolationException('sqlite', 'insert into invitations', [], new PDOException('UNIQUE constraint failed'));
+        }
+    });
+
+    $response = inviteFrom($owner, '01812345678');
+
+    if ($succeeds) {
+        $response->assertSessionHasNoErrors();
+        expect(Tenancy::system(fn () => Invitation::query()->open()->count()))->toBe(1);
+    } else {
+        $response->assertSessionHasErrors(['contact' => 'Something changed while sending. Try again.']);
+        expect(Tenancy::system(fn () => Invitation::query()->count()))->toBe(0);
+    }
+})->with([
+    'one failure' => [1, true],
+    'repeated failures' => [5, false],
+]);
