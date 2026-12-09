@@ -119,3 +119,13 @@ Deviations and conservative choices made while building (2026-12-09):
 12. **Language:** the app default stays English (`SetLocale::DEFAULT`); the OTP SMS is Bangla when the account has no language, as specified. The approved mockups show Bangla as the default screen language; switching the global default was left to the owner.
 13. Users cannot change their phone number yet (profile shows it read-only); an unverified phone account squatting a number is recovered by the real owner through the phone reset.
 
+Security fix wave 1 (2026-12-09):
+
+14. **Verified means the sign-up identifier was proven.** A phone account is verified only by its SMS code; a verified email does not verify it. Until the number is proven the account cannot add or change an email, register a passkey or enable/confirm two-factor or regenerate recovery codes (`RequireProvenPhone`, a global web middleware matching Fortify's route names, plus the profile update).
+15. **Phone reset of a never-verified number** also deletes passkeys, turns off two-factor, clears any email (verified or not, since it was attached before anyone proved the number) and, as every reset, revokes all sessions and rotates the remember-me token. Audited `security.unproven_credentials_cleared` with `passkeys_deleted`, `two_factor_disabled`, `email_cleared` only.
+16. **Stale unverified phone accounts:** after 24 hours without verification (and with no workspace membership, platform role or doctor profile) a new sign-up for the number replaces the account, and `users:purge-unverified-phones` deletes such accounts daily.
+17. **Sign-up limit:** 5 POSTs a minute per IP (`register` limiter, `SECURITY_REGISTER_ATTEMPTS_PER_MINUTE`), applied by `ThrottleRegistration` because Fortify has no limiter option for registration.
+18. **Sign-in parity:** unknown identifiers check a fixed bcrypt hash (same work as a real check), and failures on real and unknown identifiers both stop counting once the last one is 15 minutes old (`users.last_failed_at`).
+19. **OTP limits** are claimed with atomic increments and include a daily cap per number (10, `SECURITY_OTP_SENDS_PER_DAY`).
+20. **Lockout DoS** (anyone can lock a known account for 15 minutes) is an accepted V1 risk; see docs/STATUS.md for the suggested mitigation.
+21. **Trusted proxies** come from `TRUSTED_PROXIES` via `config/trustedproxy.php` (empty = none).

@@ -43,18 +43,28 @@ Spec: `docs/superpowers/specs/SPEC-identity.md` (implementation notes list the d
 - Identity follow-ups:
     - The password rule follows the spec (8–128, letter + number, breach check in production), which is weaker than the starter kit's old production rule (12, mixed case, symbols). Owner to confirm.
     - Changing the phone number (with an SMS code to the new number) and adding/removing an email in settings are not built; the phone is read-only.
-    - Unverified phone accounts are never purged; a squatted number is recovered only by the owner's phone reset. Add a cleanup job (e.g. unverified for 7 days).
+    - ~~Unverified phone accounts are never purged~~: fix wave 1. A phone account unverified for 24 hours with no workspace membership, platform role or doctor profile is replaced by a new sign-up for its number and purged daily (`users:purge-unverified-phones`; the scheduler must run).
     - Revoking one session signs out remember-me cookies everywhere (token rotation); a per-device remember token would be finer.
-    - Sessions list needs the database session driver (`SESSION_DRIVER=database`); other drivers show an empty list.
-    - `RequireStaffMfa` runs up to four small queries per signed-in request while the setting is on; cache per request if it shows up in profiles.
+    - Sessions list needs the database session driver (`SESSION_DRIVER=database`); other drivers show an empty list. Production web requests log a critical message (at most once an hour) when it is not set; the app still boots, so a misconfiguration cannot take the site down (`SessionDriverCheck`).
+    - `RequireStaffMfa` runs up to four small queries per signed-in request while the setting is on; `isStaff()` is now worked out once per request (`StaffMfa::isStaff`), not cached across requests.
     - The app's default screen language is still English; the approved mockups show Bangla first.
     - Admin MFA reset and an admin UI for `security.require_mfa_for_staff` wait for `admin-console`.
     - The migration making `users.email` nullable is not reverted by `down()` (it cannot be once phone-only rows exist).
     - `otp_codes` rows are pruned daily (`model:prune`, scheduler must run); `otp_codes` and rate-limit keys use `APP_KEY` hashes, so rotating it invalidates pending codes.
+    - Security fix wave 1 (2026-12-09):
+        - A phone account counts as verified only after its SMS code (a verified email no longer verifies it). Until then it cannot add or change an email, register a passkey or turn on two-factor (`RequireProvenPhone`, profile update).
+        - A phone reset that proves a never-verified number deletes passkeys, turns off two-factor, clears any email (verified or not: it was attached before anyone proved the number), revokes every session and rotates the remember-me token; audited `security.unproven_credentials_cleared` with counts only.
+        - Sign-up is limited to 5 POSTs a minute per IP (`register` limiter, `SECURITY_REGISTER_ATTEMPTS_PER_MINUTE`; Playwright raises it to 120).
+        - Unknown sign-in identifiers check a fixed cost-12 bcrypt hash, so they cost the same as a wrong password on a real account (tests hash at cost 4, so the dummy check is slower there; production uses 12).
+        - Wrong passwords on real accounts and unknown identifiers both stop counting once the last failure is 15 minutes old (`users.last_failed_at`, cache key `:last`). Five failures less than 15 minutes apart still lock.
+        - OTP sends claim the 60 s wait and the hourly caps with atomic increments (a refused claim gives back what it took) and add a daily cap per number (10, `SECURITY_OTP_SENDS_PER_DAY`).
+        - Rotating the remember-me token (password change, revoking sessions) re-issues this device's remember-me cookie if it had one.
+    - **Accepted risk: lockout as denial of service.** Anyone who knows a phone number or email can lock that account for 15 minutes with 5 wrong passwords, and keep it locked (the per-IP limit slows but does not stop a distributed attacker). Accepted for V1 because the lockout is the per-account defence against guessing and the phone reset still works while locked. Suggested mitigation when it shows up in support: lock per account+IP (or account+device cookie) instead of per account, keep a looser per-account cap, and let a signed-in device or a passkey bypass the lock; alert on many lockouts of one account.
+    - **Trusted proxies:** `TRUSTED_PROXIES` (comma-separated addresses, or `*`) feeds `config/trustedproxy.php`, which Laravel's TrustProxies middleware reads per request. Empty trusts no proxy (also on Forge/Vapor/Cloud), so `X-Forwarded-For` cannot change the IP used by the sign-in, sign-up and OTP limiters or audit `ip_hash`. Production behind a load balancer must set it, or every request appears to come from the balancer and the per-IP limits become global. Config is used instead of `$middleware->trustProxies(at: ...)` because bootstrap/app.php runs before `.env` is loaded.
 - SQLite has no row locks; booking concurrency must be re-proven on PostgreSQL in Phase 4.
 - Bangla copy is a first draft; native review needed before launch.
 - `audit_logs`: the production runtime DB user must lack UPDATE/DELETE on `audit_logs` (Phase 10).
-- Configure trusted proxies before relying on `ip_hash` behind a load balancer.
+- Configure trusted proxies (`TRUSTED_PROXIES`) before relying on `ip_hash` or per-IP limits behind a load balancer.
 - Rotating `APP_KEY` changes future `ip_hash` values (no correlation across a rotation).
 - The PostgreSQL append-only trigger, the JSON `::text` compare and the TRUNCATE trigger are written but untested until CI runs PostgreSQL.
 - Tenant isolation escape hatches (explicit, review on sight): `DB::table()` on tenant tables, `->toBase()` / `->getQuery()` on a tenant builder, and `withoutGlobalScopes()` (reads only; `TenantBuilder` still confines writes outside `Tenancy::system()`). `scripts/check-raw-sql.sh` fails CI on `DB::table()`, the `DB::` write helpers, raw clauses and `toBase()` / `getQuery()` outside `app/Support/Database/` and `TenantBuilder.php`.
@@ -90,4 +100,4 @@ Spec: `docs/superpowers/specs/SPEC-identity.md` (implementation notes list the d
 ## Verification
 
 - Visual check done 2026-12-07 with Playwright at 360 px: login EN/BN, workspace switcher, dark mode, no horizontal overflow.
-- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke and `e2e/auth.spec.ts`) are green (2026-12-09: 657 Pest tests, 31 Playwright tests).
+- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke and `e2e/auth.spec.ts`) are green (2026-12-09 after identity fix wave 1: 699 Pest tests, 31 Playwright tests).
