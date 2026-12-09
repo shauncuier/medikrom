@@ -57,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                 fn (Permission $permission) => $permission->value,
                 app(TenantContext::class)->permissions(),
             ),
+            'unreadNotifications' => fn () => $request->user()?->unreadNotifications()->count(),
             'locale' => fn () => app()->getLocale(),
             'translations' => $this->translations($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

@@ -7,12 +7,14 @@ use App\Domain\Auth\PlatformRole;
 use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Doctors\PracticeRole;
+use App\Domain\Notifications\Notifications\InvitationSent;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Organizations\Models\OrganizationMember;
 use App\Domain\Organizations\OrganizationRole;
 use App\Domain\Organizations\OrganizationType;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DemoWorkspaceSeeder extends Seeder
 {
@@ -46,6 +48,15 @@ class DemoWorkspaceSeeder extends Seeder
 
         UserRole::firstOrCreate(['user_id' => $doctor->id, 'role' => PlatformRole::Doctor]);
         UserRole::firstOrCreate(['user_id' => $patient->id, 'role' => PlatformRole::Patient]);
+
+        // Written straight to the inbox: notify() would also queue an email.
+        $admin->notifications()->firstOrCreate(
+            ['type' => InvitationSent::EVENT],
+            ['id' => (string) Str::uuid(), 'data' => [
+                'event' => InvitationSent::EVENT,
+                'variables' => ['workspace' => $practice->display_name, 'inviter' => $doctor->name, 'link' => url('/workspaces')],
+            ]],
+        );
     }
 
     private function user(string $name, string $email): User

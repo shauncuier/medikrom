@@ -12,6 +12,7 @@ use App\Domain\Tenancy\WorkspaceMembership;
 use App\Domain\Tenancy\WorkspaceType;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +46,7 @@ use LogicException;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUuids, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -63,6 +64,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'is_demo' => 'boolean',
         ];
+    }
+
+    /** Notifications go out in the user's chosen language; null falls back to the app locale. */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
     }
 
     /** @return HasMany<UserRole, $this> */

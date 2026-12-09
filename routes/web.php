@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\CurrentWorkspaceController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ReadAllNotificationsController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -21,6 +23,10 @@ Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
     Route::get('workspaces', [WorkspaceController::class, 'index'])->name('workspaces.index');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification')->name('notifications.update');
+    Route::post('notifications/read-all', [ReadAllNotificationsController::class, 'store'])->name('notifications.read-all.store');
 });
 
 // Switching checks the memberships itself; an old or revoked X-Tenant must not block it.

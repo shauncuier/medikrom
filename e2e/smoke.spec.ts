@@ -264,3 +264,89 @@ test.describe('component sheet', () => {
         }
     });
 });
+
+test.describe('notifications inbox', () => {
+    const invitation = "Invitation to Dr. Demo's Practice";
+
+    async function seriousViolations(page: Page) {
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        return violations.filter((v) =>
+            ['serious', 'critical'].includes(v.impact ?? ''),
+        );
+    }
+
+    test('bell shows the unread count and opens the inbox', async ({
+        page,
+    }) => {
+        await signIn(page, 'admin@example.com');
+        const bell = page.getByRole('link', {
+            name: 'Notifications, 1 unread',
+        });
+        await expect(bell).toBeVisible();
+        await expect(page.getByTestId('notification-count')).toHaveText('1');
+
+        await bell.click();
+        await expect(
+            page.getByRole('heading', { name: 'Notifications' }),
+        ).toBeVisible();
+        await expect(page.getByText(invitation)).toBeVisible();
+        await expect(page.getByText('New', { exact: true })).toBeVisible();
+        expect(await seriousViolations(page)).toEqual([]);
+    });
+
+    test.describe('360 px', () => {
+        test.use({ viewport: { width: 360, height: 740 } });
+
+        test('inbox does not overflow', async ({ page }) => {
+            await signIn(page, 'admin@example.com');
+            await page.goto('/notifications');
+            await expect(page.getByText(invitation)).toBeVisible();
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBeLessThanOrEqual(360);
+        });
+    });
+
+    test('mark all as read clears the bell count', async ({ page }) => {
+        await signIn(page, 'admin@example.com');
+        await page.goto('/notifications');
+        await page.getByRole('button', { name: 'Mark all as read' }).click();
+
+        await expect(
+            page.getByRole('link', { name: 'Notifications', exact: true }),
+        ).toBeVisible();
+        await expect(page.getByTestId('notification-count')).toHaveCount(0);
+        await expect(page.getByText(invitation)).toBeVisible();
+    });
+
+    test('a user with no notifications sees the empty state', async ({
+        page,
+    }) => {
+        await signIn(page, 'patient@example.com');
+        await page.goto('/notifications');
+        await expect(page.getByText('No notifications yet')).toBeVisible();
+        expect(await seriousViolations(page)).toEqual([]);
+    });
+
+    // Last: switching language is saved on the admin's account.
+    test('inbox renders in Bangla without serious axe violations or overflow', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 360, height: 740 });
+        await signIn(page, 'admin@example.com');
+        await page.goto('/notifications');
+        await page.getByRole('button', { name: 'বাংলা' }).first().click();
+
+        await expect(
+            page.getByRole('heading', { name: 'নোটিফিকেশন' }),
+        ).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+        await expect(
+            page.getByText("Dr. Demo's Practice-এ আমন্ত্রণ"),
+        ).toBeVisible();
+        expect(await seriousViolations(page)).toEqual([]);
+        expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(360);
+    });
+});

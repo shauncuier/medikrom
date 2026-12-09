@@ -2,6 +2,8 @@
 
 use App\Domain\Audit\AuditLog;
 use App\Domain\Doctors\Models\PracticeMember;
+use App\Domain\Notifications\Logs\EmailLog;
+use App\Domain\Notifications\Logs\SmsLog;
 use App\Domain\Organizations\Models\OrganizationMember;
 use App\Domain\Tenancy\BelongsToTenant;
 use App\Domain\Tenancy\TenantBuilder;
@@ -18,6 +20,8 @@ final class TenancyExhaustivenessTest
         OrganizationMember::class => 'Membership row: resolves which organizations a user may enter, read before any tenant context exists.',
         PracticeMember::class => 'Membership row: resolves which practices a user may enter, read before any tenant context exists.',
         AuditLog::class => 'Platform-wide log; rows may have no workspace; read only via Tenancy::system().',
+        SmsLog::class => 'Platform-wide delivery log (like audit_logs); rows may have no workspace; read only via Tenancy::system().',
+        EmailLog::class => 'Platform-wide delivery log (like audit_logs); rows may have no workspace; read only via Tenancy::system().',
     ];
 
     public const TENANT_COLUMNS = ['organization_id', 'practice_doctor_id', 'patient_id'];

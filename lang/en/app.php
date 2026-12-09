@@ -227,6 +227,19 @@ return [
         'footer' => '© :year :name',
     ],
 
+    'notifications' => [
+        'title' => 'Notifications',
+        'description' => 'Messages about your account and your clinics',
+        'bell' => 'Notifications',
+        'bell_unread' => 'Notifications, :count unread',
+        'unread' => 'New',
+        'mark_read' => 'Mark as read',
+        'mark_all_read' => 'Mark all as read',
+        'list_label' => 'Your notifications',
+        'empty_title' => 'No notifications yet',
+        'empty_body' => 'Messages about your account and your clinics will appear here.',
+    ],
+
     'workspaces' => [
         'title' => 'Workspaces',
         'choose_title' => 'Choose a workspace',

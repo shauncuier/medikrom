@@ -18,6 +18,7 @@ declare module '@inertiajs/core' {
             workspace: Workspace | null;
             workspaces: Workspace[];
             permissions: string[];
+            unreadNotifications: number | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

@@ -4,6 +4,7 @@ import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { NotificationBell } from '@/components/notification-bell';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -155,6 +156,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                             </Button>
                         </div>
                         <WorkspaceSwitcher />
+                        <NotificationBell />
                         <LanguageSwitcher />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
