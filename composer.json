@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/react-starter-kit",
+    "name": "medikrom/medikrom",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Medikrom: bilingual (Bangla/English) clinic and doctor practice SaaS for Bangladesh.",
     "keywords": [
         "laravel",
         "framework"

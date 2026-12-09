@@ -39,7 +39,7 @@ The owner's first stated wish was a "doc upload flow". In the spec that is docto
 
 ## Constraints
 
-- **Repository:** `/Volumes/3s-Soft/Herd/docflow-laravel-php`, a fresh Laravel 13 React starter kit (Fortify with 2FA + passkeys, Inertia 3, React 19, Tailwind 4, shadcn/Radix, Pest 5, Larastan, Pint, Boost, Wayfinder). Served by Herd at `docflow-laravel-php.test`. PHP 8.5 comes from Herd and is not on the shell PATH.
+- **Repository:** `/Volumes/3s-Soft/Herd/medikrom` (created as `docflow-laravel-php`, renamed 2026-12-09), a fresh Laravel 13 React starter kit (Fortify with 2FA + passkeys, Inertia 3, React 19, Tailwind 4, shadcn/Radix, Pest 5, Larastan, Pint, Boost, Wayfinder). Served by Herd at `medikrom.test`. PHP 8.5 comes from Herd and is not on the shell PATH.
 - **Not a git repo yet.** Phase 0 runs `git init`. No remote exists; the existing `.github/workflows/tests.yml` stays and is extended, and runs once a remote is added.
 - **Database: SQLite for now, PostgreSQL later** (owner's decisions). This replaces the spec's MySQL/TiDB everywhere (spec §3, §8, §9, §19, §26.1–2). See "Database portability" below.
 - Spec §2 rules all apply. Rule 13 overrides any default attribution habit.
