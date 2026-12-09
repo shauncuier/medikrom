@@ -19,5 +19,6 @@ test('audit action values are pinned: stored rows reference them', function () {
         ['AuthPasswordChanged', 'auth.password_changed'],
         ['AuthSessionRevoked', 'auth.session_revoked'],
         ['AuthPhoneVerified', 'auth.phone_verified'],
+        ['SecurityUnprovenCredentialsCleared', 'security.unproven_credentials_cleared'],
     ]);
 });

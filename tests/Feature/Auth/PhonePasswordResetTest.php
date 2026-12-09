@@ -156,3 +156,49 @@ test('an email reset also revokes every session and is audited', function () {
         ->and(AuditLog::query()->where('action', AuditAction::AuthPasswordReset)->sole()->metadata)
         ->toBe(['channel' => 'mail', 'sessions_revoked' => 1]);
 });
+
+test('a reset that proves a never-verified number wipes what a squatter may have attached', function () {
+    $this->user->forceFill([
+        'phone_verified_at' => null,
+        'email' => 'squatter@example.com',
+        'email_verified_at' => now(),
+        'two_factor_secret' => encrypt('secret'),
+        'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
+        'two_factor_confirmed_at' => now(),
+    ])->save();
+    $this->user->passkeys()->forceCreate(['name' => 'Squatter', 'credential_id' => 'credential-1', 'credential' => ['id' => 'credential-1']]);
+    UserSession::factory()->for($this->user)->create();
+
+    requestResetCode();
+    resetWith(lastSmsCode())->assertRedirect(route('login'));
+
+    $user = $this->user->fresh();
+    expect($user->passkeys()->count())->toBe(0)
+        ->and($user->two_factor_secret)->toBeNull()
+        ->and($user->two_factor_recovery_codes)->toBeNull()
+        ->and($user->two_factor_confirmed_at)->toBeNull()
+        ->and($user->email)->toBeNull()
+        ->and($user->email_verified_at)->toBeNull()
+        ->and($user->phone_verified_at)->not->toBeNull()
+        ->and($user->remember_token)->not->toBe('old-token')
+        ->and(UserSession::query()->where('user_id', $user->id)->count())->toBe(0);
+
+    $audit = AuditLog::query()->where('action', AuditAction::SecurityUnprovenCredentialsCleared)->sole();
+    expect($audit->entity_id)->toBe($user->id)
+        ->and($audit->metadata)->toBe(['passkeys_deleted' => 1, 'two_factor_disabled' => true, 'email_cleared' => true])
+        ->and(json_encode($audit))->not->toContain('squatter');
+});
+
+test('a reset of a verified number keeps its email, passkeys and two-factor', function () {
+    $this->user->forceFill(['email' => 'owner@example.com', 'email_verified_at' => now(), 'two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()])->save();
+    $this->user->passkeys()->forceCreate(['name' => 'Owner', 'credential_id' => 'credential-1', 'credential' => ['id' => 'credential-1']]);
+
+    requestResetCode();
+    resetWith(lastSmsCode());
+
+    $user = $this->user->fresh();
+    expect($user->email)->toBe('owner@example.com')
+        ->and($user->two_factor_secret)->not->toBeNull()
+        ->and($user->passkeys()->count())->toBe(1)
+        ->and(AuditLog::query()->where('action', AuditAction::SecurityUnprovenCredentialsCleared)->count())->toBe(0);
+});
