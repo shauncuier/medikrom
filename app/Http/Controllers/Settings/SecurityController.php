@@ -44,7 +44,7 @@ class SecurityController extends Controller
                     ->all()
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
-            'mfaRequired' => StaffMfa::required() && $user->isStaff() && ! $user->hasMultiFactor(),
+            'mfaRequired' => StaffMfa::required() && StaffMfa::isStaff($request, $user) && ! $user->hasMultiFactor(),
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {

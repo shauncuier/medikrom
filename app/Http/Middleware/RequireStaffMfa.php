@@ -37,7 +37,7 @@ class RequireStaffMfa
         if (! $user instanceof User
             || $request->routeIs(...self::EXEMPT_ROUTES)
             || ! StaffMfa::required()
-            || ! $user->isStaff()
+            || ! StaffMfa::isStaff($request, $user)
             || $user->hasMultiFactor()) {
             return $next($request);
         }

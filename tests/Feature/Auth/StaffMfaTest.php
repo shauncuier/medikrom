@@ -4,6 +4,8 @@ use App\Domain\Auth\Models\UserRole;
 use App\Domain\Auth\PlatformRole;
 use App\Domain\Auth\StaffMfa;
 use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     config(['security.require_mfa_for_staff' => true]);
@@ -88,3 +90,16 @@ test('the setting is on by default only in production', function (string $enviro
     ['testing', false],
     ['e2e', false],
 ]);
+
+test('whether a user is staff is worked out once per request', function () {
+    $user = withPlatformRole(PlatformRole::Doctor);
+    $request = Request::create('/dashboard');
+
+    DB::enableQueryLog();
+    expect(StaffMfa::isStaff($request, $user))->toBeTrue();
+    $queries = count(DB::getQueryLog());
+    expect(StaffMfa::isStaff($request, $user))->toBeTrue()
+        ->and(count(DB::getQueryLog()))->toBe($queries)
+        ->and(StaffMfa::isStaff(Request::create('/dashboard'), $user))->toBeTrue()
+        ->and(count(DB::getQueryLog()))->toBeGreaterThan($queries);
+});
