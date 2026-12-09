@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Doctors\PracticeRole;
+use App\Domain\Notifications\Notifications\InvitationSent;
 use App\Domain\Notifications\Sms\FakeSmsGateway;
 use App\Domain\Tenancy\Tenancy;
 use App\Domain\Tenancy\Workspace;
@@ -10,6 +11,8 @@ use App\Domain\Workspaces\Invitations\Invitation;
 use App\Domain\Workspaces\Invitations\InviteMember;
 use App\Domain\Workspaces\Invitations\Recipient;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 
@@ -138,14 +141,14 @@ it('treats an email member as already in the practice whatever the case', functi
 });
 
 it('keeps an unsafe inviter account name out of the invitation email', function (string $name, string $expected) {
-    Illuminate\Support\Facades\Notification::fake();
+    Notification::fake();
     $owner = User::factory()->withPhone()->withTwoFactor()->create(['name' => $name]);
     ownPractice($owner, 'Gulshan Chamber');
 
     inviteFrom($owner, 'assistant@example.com')->assertSessionHasNoErrors();
 
-    Illuminate\Support\Facades\Notification::assertSentOnDemand(
-        App\Domain\Notifications\Notifications\InvitationSent::class,
+    Notification::assertSentOnDemand(
+        InvitationSent::class,
         fn ($notification) => $notification->inviterName === $expected,
     );
 })->with([
@@ -160,7 +163,7 @@ it('retries once when the competing open invitation is gone, and refuses cleanly
     $left = $failures;
     Invitation::creating(function () use (&$left) {
         if ($left-- > 0) {
-            throw new Illuminate\Database\UniqueConstraintViolationException('sqlite', 'insert into invitations', [], new PDOException('UNIQUE constraint failed'));
+            throw new UniqueConstraintViolationException('sqlite', 'insert into invitations', [], new PDOException('UNIQUE constraint failed'));
         }
     });
 

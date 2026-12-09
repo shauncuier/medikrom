@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Doctors\Models\DoctorProfile;
+use App\Domain\Workspaces\SafeName;
 use App\Models\User;
 
 dataset('unsafe practice names', [
@@ -21,9 +22,9 @@ dataset('unsafe practice names', [
     'ideographic dot' => ["evil\u{3002}com"],
     'zero width space in domain' => ["evil.\u{200B}com"],
     'word joiner' => ["Dr\u{2060}Karim"],
-    'byte order mark' => ["Karim\u{FEFF}"],
-    'left-to-right mark' => ["Karim\u{200E}"],
-    'fullwidth letters domain' => ["ｅｖｉｌ.ｃｏｍ"],
+    'byte order mark' => ["Kar\u{FEFF}im"],
+    'left-to-right mark' => ["Kar\u{200E}im"],
+    'fullwidth letters domain' => ['ｅｖｉｌ.ｃｏｍ'],
     'dr dot me' => ['Dr.Me'],
 ]);
 
@@ -82,3 +83,7 @@ it('accepts ordinary names in both scripts', function (string $name) {
     'House 12, Road 5',
     'Dr. Karim Chamber',
 ]);
+
+it('refuses format characters at the edges too, where request trimming usually removes them', function (string $name) {
+    expect(SafeName::isSafe($name))->toBeFalse();
+})->with(["Karim\u{FEFF}", "\u{200E}Karim", "Karim\u{2060}", "\u{200B}Karim"]);
