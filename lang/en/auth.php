@@ -24,6 +24,7 @@ return [
     'phone_invalid' => 'Enter a Bangladeshi mobile number, like 01712345678.',
     'mfa_required' => 'Turn on two-factor authentication or add a passkey to continue.',
     'unverified' => 'Verify your mobile number or email to continue.',
+    'verify_phone_first' => 'Verify your mobile number before adding an email.',
 
     'otp' => [
         'format' => 'Enter the :length-digit code from the SMS.',

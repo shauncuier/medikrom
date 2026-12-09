@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAccountIsVerified;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\RequireProvenPhone;
 use App\Http\Middleware\RequireStaffMfa;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetLocale;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             RequireStaffMfa::class,
+            RequireProvenPhone::class,
         ]);
 
         $middleware->api(append: [SetLocale::class]);
