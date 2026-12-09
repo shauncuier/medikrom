@@ -14,8 +14,9 @@ use Laravel\Fortify\Fortify;
 
 /**
  * Fortify's authenticateUsing callback: signs in by phone or email and locks an account for
- * 15 minutes after 5 wrong passwords. Unknown accounts lock the same way (in the cache), so a
- * lockout message never reveals that an account exists.
+ * 15 minutes after 5 wrong passwords, counting only failures less than 15 minutes apart. Unknown
+ * accounts count and lock the same way (in the cache) and cost the same hashing, so neither a
+ * lockout message nor its timing reveals that an account exists.
  */
 final class Lockout
 {
@@ -53,8 +54,8 @@ final class Lockout
             return null;
         }
 
-        if ($user->failed_logins !== 0 || $user->locked_until !== null) {
-            $user->forceFill(['failed_logins' => 0, 'locked_until' => null])->save();
+        if ($user->failed_logins !== 0 || $user->locked_until !== null || $user->last_failed_at !== null) {
+            $user->forceFill(['failed_logins' => 0, 'last_failed_at' => null, 'locked_until' => null])->save();
         }
 
         // Same as Fortify's default path: upgrade the hash when the cost or algorithm changed.
@@ -67,8 +68,12 @@ final class Lockout
 
     private function failKnown(User $user): void
     {
-        User::query()->whereKey($user->getKey())->increment('failed_logins');
-        $failures = (int) User::query()->whereKey($user->getKey())->value('failed_logins');
+        $account = User::query()->whereKey($user->getKey());
+
+        // Failures older than the window no longer count, exactly as for unknown identifiers.
+        (clone $account)->where('last_failed_at', '<=', now()->subMinutes(self::MINUTES))->update(['failed_logins' => 0]);
+        (clone $account)->increment('failed_logins', 1, ['last_failed_at' => now()]);
+        $failures = (int) (clone $account)->value('failed_logins');
 
         Log::info('auth.login_failed', ['user_id' => $user->getKey()]);
 
@@ -76,7 +81,7 @@ final class Lockout
             return;
         }
 
-        $user->forceFill(['failed_logins' => 0, 'locked_until' => now()->addMinutes(self::MINUTES)])->save();
+        $user->forceFill(['failed_logins' => 0, 'last_failed_at' => null, 'locked_until' => now()->addMinutes(self::MINUTES)])->save();
 
         Audit::record(AuditAction::SecurityLoginLocked, $user, ['failures' => self::MAX_FAILURES, 'minutes' => self::MINUTES]);
 
@@ -92,11 +97,16 @@ final class Lockout
             throw $this->locked((int) ceil(($lockedUntil - now()->getTimestamp()) / 60));
         }
 
-        Cache::add($key.':failures', 0, now()->addMinutes(self::MINUTES));
+        // Same window as a real account: the count restarts once the last failure is MINUTES old.
+        if (! Cache::has($key.':last')) {
+            Cache::put($key.':failures', 0, now()->addDay());
+        }
         $failures = (int) Cache::increment($key.':failures');
+        Cache::put($key.':last', now()->getTimestamp(), now()->addMinutes(self::MINUTES));
 
         if ($failures >= self::MAX_FAILURES) {
             Cache::forget($key.':failures');
+            Cache::forget($key.':last');
             Cache::put($key.':locked', now()->addMinutes(self::MINUTES)->getTimestamp(), now()->addMinutes(self::MINUTES));
 
             throw $this->locked(self::MINUTES);

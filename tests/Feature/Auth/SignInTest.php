@@ -150,3 +150,31 @@ test('an unknown identifier costs the same password hashing as a known one', fun
 test('the dummy hash is a real bcrypt hash at the production cost', function () {
     expect(password_get_info(Lockout::DUMMY_HASH))->toMatchArray(['algoName' => 'bcrypt', 'options' => ['cost' => 12]]);
 });
+
+test('old failures expire after 15 minutes the same way for known and unknown identifiers', function (string $login) {
+    User::factory()->withPhone()->create(['phone' => '+8801712345678']);
+
+    foreach (range(1, 4) as $attempt) {
+        signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
+    }
+
+    $this->travel(16)->minutes();
+
+    // The four old failures no longer count: this is failure 1 of a new window, not the fifth.
+    signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
+    foreach (range(1, 3) as $attempt) {
+        signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
+    }
+    signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.locked', ['minutes' => 15])]);
+})->with(['known account' => '01712345678', 'unknown account' => '01799999999']);
+
+test('failures less than 15 minutes apart keep counting for known and unknown identifiers', function (string $login) {
+    User::factory()->withPhone()->create(['phone' => '+8801712345678']);
+
+    foreach (range(1, 4) as $attempt) {
+        signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.failed')]);
+        $this->travel(10)->minutes();
+    }
+
+    signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.locked', ['minutes' => 15])]);
+})->with(['known account' => '01712345678', 'unknown account' => '01799999999']);

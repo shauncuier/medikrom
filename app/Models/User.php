@@ -40,6 +40,7 @@ use LogicException;
  * @property Carbon|null $phone_verified_at
  * @property Carbon|null $locked_until
  * @property int $failed_logins
+ * @property Carbon|null $last_failed_at
  * @property string $password
  * @property string|null $locale
  * @property bool $is_demo
@@ -51,7 +52,7 @@ use LogicException;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'phone', 'password', 'locale'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'locked_until', 'failed_logins'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'locked_until', 'failed_logins', 'last_failed_at'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -72,6 +73,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'phone_verified_at' => 'datetime',
             'locked_until' => 'datetime',
             'failed_logins' => 'integer',
+            'last_failed_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'is_demo' => 'boolean',
