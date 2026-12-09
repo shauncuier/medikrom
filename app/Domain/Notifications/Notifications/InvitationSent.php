@@ -41,9 +41,10 @@ final class InvitationSent extends MedikromNotification
         return ['link'];
     }
 
+    /** Three Unicode segments (201 characters) fit a 60-character practice name and the 40-character token link. */
     public function maxSmsSegments(): int
     {
-        return 2;
+        return 3;
     }
 
     public function smsLink(): string
