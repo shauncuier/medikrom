@@ -30,6 +30,7 @@ final class CreatePractice
      * @param  array{name_en: string, name_bn: ?string, bmdc_number: string, specialty: string}  $details
      *
      * @throws DuplicateBmdcNumber
+     * @throws PracticeAlreadyExists
      */
     public function __invoke(User $user, array $details, string $locale): DoctorProfile
     {
@@ -69,6 +70,11 @@ final class CreatePractice
                 return $profile;
             });
         } catch (UniqueConstraintViolationException $e) {
+            // A double submit: the first request already created this user's practice.
+            if (DoctorProfile::query()->where('user_id', $user->id)->exists()) {
+                throw new PracticeAlreadyExists;
+            }
+
             // Two sign-ups raced for the same number; the loser is refused like any duplicate.
             $this->refuseDuplicate($user, $key);
 

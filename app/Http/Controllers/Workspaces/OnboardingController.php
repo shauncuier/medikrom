@@ -6,6 +6,7 @@ use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
 use App\Domain\Workspaces\Onboarding\CreatePractice;
 use App\Domain\Workspaces\Onboarding\DuplicateBmdcNumber;
+use App\Domain\Workspaces\Onboarding\PracticeAlreadyExists;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Requests\Workspaces\CreatePracticeRequest;
@@ -69,6 +70,8 @@ class OnboardingController extends Controller
             $profile = $createPractice($user, $request->practice(), app()->getLocale());
         } catch (DuplicateBmdcNumber) {
             throw ValidationException::withMessages(['bmdc_number' => __('app.onboarding.doctor.bmdc_duplicate')]);
+        } catch (PracticeAlreadyExists) {
+            return redirect()->route('dashboard');
         }
 
         $request->session()->forget(self::DRAFT);
