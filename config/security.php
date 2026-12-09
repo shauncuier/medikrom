@@ -15,4 +15,16 @@ return [
 
     'require_mfa_for_staff' => env('SECURITY_REQUIRE_MFA_FOR_STAFF'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-in attempts per IP address per minute
+    |--------------------------------------------------------------------------
+    |
+    | Fortify's login limiter (SPEC-identity: 10). Per-account guessing is stopped by the lockout.
+    | The Playwright suite signs in many times a minute from one address and raises it there only.
+    |
+    */
+
+    'login_attempts_per_minute' => (int) env('SECURITY_LOGIN_ATTEMPTS_PER_MINUTE', 10),
+
 ];

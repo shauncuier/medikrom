@@ -92,7 +92,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Per IP only: per-account guessing is handled by the account lockout (App\Domain\Auth\Lockout).
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(10)->by('ip:'.$request->ip());
+            return Limit::perMinute(config()->integer('security.login_attempts_per_minute'))->by('ip:'.$request->ip());
         });
 
         RateLimiter::for('passkeys', function (Request $request) {
