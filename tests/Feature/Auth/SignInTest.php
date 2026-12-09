@@ -187,3 +187,15 @@ test('failures less than 15 minutes apart keep counting for known and unknown id
 
     signIn($login, 'wrong-password')->assertSessionHasErrors(['login' => __('auth.locked', ['minutes' => 15])]);
 })->with(['known account' => '01712345678', 'unknown account' => '01799999999']);
+
+test('a locked known account and a locked unknown identifier do the same hashing work', function (string $login) {
+    User::factory()->withPhone()->create(['phone' => '+8801712345678']);
+    foreach (range(1, 5) as $attempt) {
+        signIn($login, 'wrong-password');
+    }
+
+    $dummy = Lockout::dummyHash();
+    Hash::partialMock()->shouldReceive('check')->once()->with('password', $dummy)->andReturnFalse();
+
+    signIn($login)->assertSessionHasErrors(['login' => __('auth.locked', ['minutes' => 15])]);
+})->with(['known account' => '01712345678', 'unknown account' => '01799999999']);

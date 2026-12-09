@@ -55,6 +55,9 @@ final class Lockout
         }
 
         if ($user->isLocked()) {
+            // Same hashing work as a locked unknown identifier, so the lock does not reveal the account.
+            Hash::check($password, self::dummyHash());
+
             throw $this->locked((int) ceil(now()->diffInSeconds($user->locked_until, true) / 60));
         }
 
