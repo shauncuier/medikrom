@@ -25,6 +25,7 @@ final class OtpService
 
     public const RESEND_SECONDS = 60;
 
+    /** Per number and per IP address; the daily cap per number is `security.otp_sends_per_day_per_number`. */
     public const MAX_SENDS_PER_HOUR = 5;
 
     /** Checks per IP address in CHECK_WINDOW seconds, across all numbers. */
@@ -44,22 +45,10 @@ final class OtpService
         }
 
         $phoneHash = self::hashPhone($phone);
-        $cooldown = $this->cooldownKey($phone, $purpose);
-        $limits = array_filter(['otp:phone:'.$phoneHash, $ip === null ? null : 'otp:ip:'.self::hashIp($ip)]);
+        $refusal = $this->claimSend($phoneHash, $this->cooldownKey($phone, $purpose), $ip);
 
-        if (RateLimiter::tooManyAttempts($cooldown, 1)) {
-            return OtpSend::wait(RateLimiter::availableIn($cooldown));
-        }
-
-        foreach ($limits as $key) {
-            if (RateLimiter::tooManyAttempts($key, self::MAX_SENDS_PER_HOUR)) {
-                return OtpSend::limited(RateLimiter::availableIn($key));
-            }
-        }
-
-        RateLimiter::hit($cooldown, self::RESEND_SECONDS);
-        foreach ($limits as $key) {
-            RateLimiter::hit($key, 3600);
+        if ($refusal !== null) {
+            return $refusal;
         }
 
         $code = str_pad((string) random_int(0, 10 ** self::LENGTH - 1), self::LENGTH, '0', STR_PAD_LEFT);
@@ -131,6 +120,45 @@ final class OtpService
             ->update(['consumed_at' => now()]);
 
         return $consumed === 1 ? OtpCheck::Passed : OtpCheck::Invalid;
+    }
+
+    /**
+     * Claims the resend cooldown and one unit of every send cap with atomic increments, so parallel
+     * requests cannot both pass a check before either records its send. A refused claim gives back
+     * what it took. Returns null when the send may go ahead.
+     */
+    private function claimSend(string $phoneHash, string $cooldown, ?string $ip): ?OtpSend
+    {
+        if (RateLimiter::increment($cooldown, self::RESEND_SECONDS) > 1) {
+            return OtpSend::wait(RateLimiter::availableIn($cooldown));
+        }
+
+        /** @var array<string, array{int, int}> $caps key => [max sends, window in seconds] */
+        $caps = [
+            'otp:phone:'.$phoneHash => [self::MAX_SENDS_PER_HOUR, 3600],
+            'otp:phone-day:'.$phoneHash => [config()->integer('security.otp_sends_per_day_per_number'), 86400],
+        ];
+
+        if ($ip !== null) {
+            $caps['otp:ip:'.self::hashIp($ip)] = [self::MAX_SENDS_PER_HOUR, 3600];
+        }
+
+        $claimed = [];
+
+        foreach ($caps as $key => [$max, $window]) {
+            $claimed[$key] = $window;
+
+            if (RateLimiter::increment($key, $window) > $max) {
+                foreach ($claimed as $claimedKey => $claimedWindow) {
+                    RateLimiter::decrement($claimedKey, $claimedWindow);
+                }
+                RateLimiter::clear($cooldown);
+
+                return OtpSend::limited(RateLimiter::availableIn($key));
+            }
+        }
+
+        return null;
     }
 
     /** Seconds until another code may be sent to this number for this purpose. */

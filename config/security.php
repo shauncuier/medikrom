@@ -39,4 +39,16 @@ return [
 
     'register_attempts_per_minute' => (int) env('SECURITY_REGISTER_ATTEMPTS_PER_MINUTE', 5),
 
+    /*
+    |--------------------------------------------------------------------------
+    | SMS codes per number per day
+    |--------------------------------------------------------------------------
+    |
+    | On top of the 60-second resend wait and 5 codes an hour per number and per IP address
+    | (App\Domain\Auth\Otp\OtpService), across sign-up and password reset.
+    |
+    */
+
+    'otp_sends_per_day_per_number' => (int) env('SECURITY_OTP_SENDS_PER_DAY', 10),
+
 ];
