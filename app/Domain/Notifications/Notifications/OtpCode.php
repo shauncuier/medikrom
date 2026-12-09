@@ -55,7 +55,12 @@ final class OtpCode extends MedikromNotification
     protected function channels(object $notifiable): array
     {
         // Codes never go to the inbox: whoever holds the session already passed the check.
-        return $notifiable instanceof User ? ['mail'] : ['sms', 'mail'];
+        // An account with a phone gets the code by SMS only: it proves that phone, not the mailbox.
+        if ($notifiable instanceof User) {
+            return $notifiable->phone !== null ? ['sms'] : ['mail'];
+        }
+
+        return ['sms', 'mail'];
     }
 
     protected function auditAction(): AuditAction
