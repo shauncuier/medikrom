@@ -35,6 +35,18 @@ Spec: `docs/superpowers/specs/SPEC-workspaces.md` (implementation notes list the
     - The last-owner check locks owner rows with `lockForUpdate`, a no-op on SQLite; re-prove concurrent demotion on PostgreSQL (Phase 4).
     - Doctors must still add MFA after onboarding when `security.require_mfa_for_staff` is on (production): they are sent to Settings → Security on the next request.
     - Invitation links reach any device the SMS is forwarded to; the binding to the verified number is what stops a forwarded link being used by someone else.
+    - Security fix wave 1 (2026-12-09):
+        - The founding doctor (`doctor_profiles.user_id` of the practice) can never be demoted, removed or leave (`FounderGuard`), on top of the last-owner rule.
+        - Invitation sends are capped atomically (increment, give back on refusal): 10/hour and 20/day per workspace, and 3/day per recipient across all workspaces, resends included (`SECURITY_INVITES_PER_WORKSPACE_PER_DAY`, `SECURITY_INVITES_PER_RECIPIENT_PER_DAY`). The per-recipient refusal tells an inviter that the number was invited elsewhere today (accepted: needed to stop SMS flooding).
+        - Inviting needs MFA when `security.require_mfa_for_staff` is on (checked in `InviteMember`, besides `RequireStaffMfa`).
+        - Practice names and the doctor names they are built from refuse URLs, `www.`, domain-like `name.tld` (common TLD list), runs of 5+ digits (Latin or Bangla), control characters and bidi overrides (`SafeName`).
+        - Concurrent invites for one recipient rotate the single open row; member emails compare lower-cased; a double-submitted wizard redirects to the dashboard; practice renames are audited `workspace.practice_renamed` (ids only); used, cancelled and expired links show no practice name or number hint.
+        - The per-IP SMS code cap can be raised only in local, testing and e2e (clamped to 5 elsewhere).
+        - BMDC uniqueness keys drop leading zeros (`A-012345` = `A-12345`); a forward migration recomputes stored keys and stops if two profiles collide.
+    - **Release blocker — PostgreSQL last-owner race:** `tests/Feature/Workspaces/LastOwnerConcurrencyTest.php` proves two concurrent demotions cannot remove the last owner, but runs only on PostgreSQL (skipped on SQLite). It must pass in a PostgreSQL CI job before production; `.github/workflows/tests.yml` has no PostgreSQL job yet.
+    - Rotating `APP_KEY` changes recipient hashes, so every open invitation stops matching its invitee (they cannot accept or be resent) and the per-recipient send counters reset; resend new invitations after a rotation.
+    - Runbook — releasing a squatted BMDC number: when a real doctor reports "already registered", support confirms their BMDC certificate (doctor-profile verification), then, inside `Tenancy::system()` and audited, clears `bmdc_number` and `bmdc_key` on the squatting profile (or deletes that unverified practice) and asks the doctor to retry. The duplicate attempt is already audited `security.bmdc_duplicate` against the existing profile id. An admin UI waits for `admin-console`.
+    - For the `offline-desk`/sync module: removing a member (or a member leaving) cuts server access at once but does not wipe data already synced to their devices; device data must be revoked or expired by the sync design.
 - Notifications follow-ups:
     - A row left `queued` by a crashed or timed-out job is marked `failed` (`stale`) by `notifications:fail-stale` after 20 minutes; the scheduler must run in production.
     - Production SMS over the segment limit drops only the event link and re-appends it; any other variable that would be cut throws. No alert yet.
@@ -112,4 +124,4 @@ Spec: `docs/superpowers/specs/SPEC-workspaces.md` (implementation notes list the
 ## Verification
 
 - Visual check done 2026-12-07 with Playwright at 360 px: login EN/BN, workspace switcher, dark mode, no horizontal overflow.
-- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke, `e2e/auth.spec.ts`, `e2e/onboarding.spec.ts`) are green (2026-12-09 after workspaces: 790 Pest tests, 34 Playwright tests). One full e2e run had a transient axe colour-contrast failure on the `/dev/components` bn dark sheet (not touched by workspaces); it passed on rerun.
+- `composer ci:check` (frontend check, types, raw-SQL and hard-coded-string scripts, Pint, Larastan level 8, Pest) and `npm run e2e` (Playwright smoke, `e2e/auth.spec.ts`, `e2e/onboarding.spec.ts`) are green (2026-12-09 after workspaces fix wave 1: 846 Pest tests (1 skipped), 34 Playwright tests; the PostgreSQL concurrency test is skipped on SQLite). One full e2e run had a transient axe colour-contrast failure on the `/dev/components` bn dark sheet (not touched by workspaces); it passed on rerun.

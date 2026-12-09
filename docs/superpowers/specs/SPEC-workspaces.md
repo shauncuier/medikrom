@@ -96,3 +96,11 @@ Deviations and choices where the spec was silent (conservative choice taken):
 14. **Identity interaction:** invitations never count as a membership, so an unverified account holding an invited number is still purged after 24 hours; such an account cannot accept (it must enter the SMS code first, and the invitation page sends it to `/verify-phone` with the link as `url.intended`). Membership is created only after acceptance, which requires a verified account, so the purge cannot delete a member.
 15. **E2E:** the per-IP hourly SMS-code cap (5) is now `security.otp_sends_per_hour_per_ip` (`SECURITY_OTP_SENDS_PER_HOUR_PER_IP`, default 5); Playwright raises it to 120 because it signs up four phone accounts from 127.0.0.1. Links and codes are read from `/dev/sms-outbox`.
 16. **Not built:** F1 steps 6–9 (chamber, schedule, onboarding invite step, done screen) belong to `chambers-schedules`; the "I work for a doctor" path is an explanation page (the invitation link is the way in). Staff list for org workspaces; WhatsApp invites.
+
+### Fix wave 1 (security review, 2026-12-09)
+
+17. **Founder protection:** the doctor whose profile the practice is cannot be demoted, removed or leave, whoever asks (a co-owner included). The staff page shows them as "Practice doctor" without actions.
+18. **Send caps:** 10/hour and 20/day per workspace, 3/day per recipient across all workspaces (resends included), claimed atomically; inviting requires MFA when staff MFA is required.
+19. **Safe names:** practice names and doctor names refuse links, domains, 5+ digit runs, control characters and bidi overrides (EN/BN message), on onboarding and rename.
+20. **Smaller fixes:** concurrent invites rotate the one open row; case-insensitive member email match; double-submitted wizard → dashboard; `workspace.practice_renamed` audit; non-pending links reveal nothing; per-IP OTP cap clamped to 5 outside local/testing/e2e; BMDC keys ignore leading zeros (backfill migration stops on collisions).
+21. **PostgreSQL:** the last-owner race test runs only on PostgreSQL and must pass in a PostgreSQL CI job before production.
