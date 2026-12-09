@@ -27,4 +27,16 @@ return [
 
     'login_attempts_per_minute' => (int) env('SECURITY_LOGIN_ATTEMPTS_PER_MINUTE', 10),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-ups per IP address per minute
+    |--------------------------------------------------------------------------
+    |
+    | The `register` limiter on the sign-up POST (App\Http\Middleware\ThrottleRegistration).
+    | The Playwright suite signs up many times a minute from one address and raises it there only.
+    |
+    */
+
+    'register_attempts_per_minute' => (int) env('SECURITY_REGISTER_ATTEMPTS_PER_MINUTE', 5),
+
 ];

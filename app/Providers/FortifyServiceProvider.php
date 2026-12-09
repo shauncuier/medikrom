@@ -95,6 +95,11 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(config()->integer('security.login_attempts_per_minute'))->by('ip:'.$request->ip());
         });
 
+        // Sign-ups per IP: each phone sign-up texts a code and holds a number for a day.
+        RateLimiter::for('register', function (Request $request) {
+            return Limit::perMinute(config()->integer('security.register_attempts_per_minute'))->by('ip:'.$request->ip());
+        });
+
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),

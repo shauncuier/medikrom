@@ -130,3 +130,20 @@ test('a number stays taken while its account is verified, recent or in a workspa
     'verified' => fn () => User::factory()->withPhone()->create(['phone' => '+8801712345678', 'created_at' => now()->subDays(3)]),
     'unverified but a practice member' => fn () => joinPractice(User::factory()->unverifiedPhone()->create(['phone' => '+8801712345678', 'created_at' => now()->subDays(3)])),
 ]);
+
+test('sign-up is limited to 5 attempts a minute per IP address', function () {
+    foreach (range(1, 5) as $n) {
+        signUp(['login' => "person{$n}@example.com", 'password' => 'short'])->assertSessionHasErrors('password');
+    }
+
+    signUp(['login' => 'person6@example.com'])->assertTooManyRequests();
+    expect(User::query()->count())->toBe(0);
+});
+
+test('the sign-up limit is configurable', function () {
+    config(['security.register_attempts_per_minute' => 1]);
+
+    signUp(['login' => 'person1@example.com', 'password' => 'short']);
+
+    signUp(['login' => 'person2@example.com'])->assertTooManyRequests();
+});

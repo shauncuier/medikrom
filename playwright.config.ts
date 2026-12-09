@@ -22,6 +22,7 @@ const env = {
     SESSION_DRIVER: 'database',
     // The suite signs in many times a minute from 127.0.0.1; the per-account lockout still applies.
     SECURITY_LOGIN_ATTEMPTS_PER_MINUTE: '120',
+    SECURITY_REGISTER_ATTEMPTS_PER_MINUTE: '120',
     SECURITY_REQUIRE_MFA_FOR_STAFF: 'false',
     PATH: `${herdBin}:${process.env.PATH ?? ''}`,
 };
