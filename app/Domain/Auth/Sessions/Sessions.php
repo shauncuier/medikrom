@@ -5,7 +5,6 @@ namespace App\Domain\Auth\Sessions;
 use App\Domain\Audit\Audit;
 use App\Domain\Audit\AuditAction;
 use App\Models\User;
-use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -100,7 +99,7 @@ final class Sessions
     {
         $guard = Auth::guard('web');
 
-        if (! $guard instanceof SessionGuard || ! $request->cookies->has($guard->getRecallerName())) {
+        if (! $request->cookies->has($guard->getRecallerName())) {
             return;
         }
 
