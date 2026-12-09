@@ -36,17 +36,29 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">{t('auth.email')}</Label>
+                                <Label htmlFor="login">
+                                    {t('auth.login_field')}
+                                </Label>
                                 <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
+                                    id="login"
+                                    type="text"
+                                    name="login"
                                     required
                                     autoFocus
-                                    autoComplete="email"
-                                    placeholder={t('auth.email_placeholder')}
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    placeholder={t('auth.login_placeholder')}
+                                    aria-invalid={
+                                        Boolean(errors.login) || undefined
+                                    }
+                                    aria-describedby="login-error"
                                 />
-                                <InputError message={errors.email} />
+                                <InputError
+                                    id="login-error"
+                                    role="alert"
+                                    message={errors.login}
+                                />
                             </div>
 
                             <div className="grid gap-2">

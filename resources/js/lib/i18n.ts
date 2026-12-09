@@ -13,6 +13,13 @@ export function toBanglaDigits(value: string | number): string {
     return String(value).replace(/\d/g, (digit) => banglaDigits[Number(digit)]);
 }
 
+/** Bangla digits typed on a Bangla keyboard become Latin, e.g. for SMS codes. */
+export function toLatinDigits(value: string): string {
+    return value.replace(/[০-৯]/g, (digit) =>
+        String(banglaDigits.indexOf(digit)),
+    );
+}
+
 export function translate(
     translations: Translations,
     key: string,

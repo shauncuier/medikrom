@@ -47,16 +47,34 @@ export default function Register({ passwordRules }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">{t('auth.email')}</Label>
+                                <Label htmlFor="login">
+                                    {t('auth.login_field')}
+                                </Label>
                                 <Input
-                                    id="email"
-                                    type="email"
+                                    id="login"
+                                    type="text"
                                     required
-                                    autoComplete="email"
-                                    name="email"
-                                    placeholder={t('auth.email_placeholder')}
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    name="login"
+                                    placeholder={t('auth.login_placeholder')}
+                                    aria-invalid={
+                                        Boolean(errors.login) || undefined
+                                    }
+                                    aria-describedby="login-help login-error"
                                 />
-                                <InputError message={errors.email} />
+                                <p
+                                    id="login-help"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {t('auth.register.login_hint')}
+                                </p>
+                                <InputError
+                                    id="login-error"
+                                    role="alert"
+                                    message={errors.login}
+                                />
                             </div>
 
                             <div className="grid gap-2">

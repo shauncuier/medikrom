@@ -67,6 +67,28 @@ export default function Profile({
                                 />
                             </div>
 
+                            {auth.user.phone && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="phone">
+                                        {t('settings.profile.phone')}
+                                    </Label>
+                                    <Input
+                                        id="phone"
+                                        className="mt-1 block w-full"
+                                        value={auth.user.phone}
+                                        readOnly
+                                        dir="ltr"
+                                        aria-describedby="phone-help"
+                                    />
+                                    <p
+                                        id="phone-help"
+                                        className="text-sm text-muted-foreground"
+                                    >
+                                        {t('settings.profile.phone_help')}
+                                    </p>
+                                </div>
+                            )}
+
                             <div className="grid gap-2">
                                 <Label htmlFor="email">{t('auth.email')}</Label>
 
@@ -74,9 +96,9 @@ export default function Profile({
                                     id="email"
                                     type="email"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
+                                    defaultValue={auth.user.email ?? ''}
                                     name="email"
-                                    required
+                                    required={!auth.user.phone}
                                     autoComplete="username"
                                     placeholder={t('auth.email')}
                                 />
@@ -88,6 +110,7 @@ export default function Profile({
                             </div>
 
                             {mustVerifyEmail &&
+                                auth.user.email !== null &&
                                 auth.user.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
