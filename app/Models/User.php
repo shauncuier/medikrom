@@ -95,10 +95,23 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         }
     }
 
-    /** An account is verified once the phone or the email it signs in with has been proven. */
+    /**
+     * An account is verified once the identifier it signed up with has been proven: a phone account
+     * by SMS code (a verified email does not prove the number), an email account by link.
+     */
     public function isVerified(): bool
     {
-        return $this->phone_verified_at !== null || $this->email_verified_at !== null;
+        if ($this->phone !== null) {
+            return $this->phone_verified_at !== null;
+        }
+
+        return $this->email_verified_at !== null;
+    }
+
+    /** A phone account whose number nobody has proven yet: whoever holds it may not add credentials. */
+    public function hasUnprovenPhone(): bool
+    {
+        return $this->phone !== null && $this->phone_verified_at === null;
     }
 
     /** Confirmed TOTP or at least one passkey. */
