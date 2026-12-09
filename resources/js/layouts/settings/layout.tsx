@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -7,12 +7,14 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editPractice } from '@/routes/practice';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { index as sessionsIndex } from '@/routes/sessions';
+import { index as staffIndex } from '@/routes/staff';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+const accountNavItems: NavItem[] = [
     {
         title: 'settings.profile.heading',
         href: edit(),
@@ -38,6 +40,17 @@ const sidebarNavItems: NavItem[] = [
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const t = useT();
+    const { workspace, permissions } = usePage().props;
+    const inPractice = workspace?.type === 'practice';
+    const sidebarNavItems: NavItem[] = [
+        ...accountNavItems,
+        ...(inPractice
+            ? [{ title: 'practice.title', href: editPractice(), icon: null }]
+            : []),
+        ...(inPractice && permissions.includes('member:manage')
+            ? [{ title: 'staff.title', href: staffIndex(), icon: null }]
+            : []),
+    ];
 
     return (
         <div className="px-4 py-6">

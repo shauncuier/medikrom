@@ -23,6 +23,8 @@ const env = {
     // The suite signs in many times a minute from 127.0.0.1; the per-account lockout still applies.
     SECURITY_LOGIN_ATTEMPTS_PER_MINUTE: '120',
     SECURITY_REGISTER_ATTEMPTS_PER_MINUTE: '120',
+    // Doctors and invited assistants each get a sign-up code from 127.0.0.1.
+    SECURITY_OTP_SENDS_PER_HOUR_PER_IP: '120',
     SECURITY_REQUIRE_MFA_FOR_STAFF: 'false',
     PATH: `${herdBin}:${process.env.PATH ?? ''}`,
 };

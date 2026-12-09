@@ -219,7 +219,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ->get()
             ->map(fn (PracticeMember $member) => new WorkspaceMembership(
                 new Workspace(WorkspaceType::Practice, $member->practice_doctor_id),
-                ($member->practiceDoctor ?? throw new LogicException('Practice member without doctor profile.'))->display_name,
+                ($member->practiceDoctor ?? throw new LogicException('Practice member without doctor profile.'))->workspaceName(),
                 $member->role,
             ));
 

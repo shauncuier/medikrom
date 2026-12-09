@@ -88,3 +88,17 @@ function joinPractice(User $user, PracticeRole $role = PracticeRole::Receptionis
 
     return $practice;
 }
+
+/** A practice whose doctor is $owner, with $owner as PRACTICE_OWNER. */
+function ownPractice(User $owner, ?string $practiceName = null): DoctorProfile
+{
+    $practice = DoctorProfile::factory()->for($owner)->create(['practice_name' => $practiceName]);
+    PracticeMember::factory()->for($practice, 'practiceDoctor')->for($owner)->role(PracticeRole::Owner)->create();
+
+    return $practice;
+}
+
+function joinPracticeAs(DoctorProfile $practice, User $user, PracticeRole $role): PracticeMember
+{
+    return PracticeMember::factory()->for($practice, 'practiceDoctor')->for($user)->role($role)->create();
+}

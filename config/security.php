@@ -51,4 +51,33 @@ return [
 
     'otp_sends_per_day_per_number' => (int) env('SECURITY_OTP_SENDS_PER_DAY', 10),
 
+    /*
+    |--------------------------------------------------------------------------
+    | SMS codes per IP address per hour
+    |--------------------------------------------------------------------------
+    |
+    | Across every number, sign-up and password reset. The Playwright suite signs up many phone
+    | accounts from 127.0.0.1 (doctors and invited assistants) and raises it there only: outside
+    | local, testing and e2e it can be lowered but never raised above 5.
+    |
+    */
+
+    'otp_sends_per_hour_per_ip' => in_array(env('APP_ENV'), ['local', 'testing', 'e2e'], true)
+        ? (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5)
+        : min(5, (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5)),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Workspace invitations per day
+    |--------------------------------------------------------------------------
+    |
+    | On top of 10 an hour per workspace (App\Domain\Workspaces\Invitations\InviteMember). The
+    | per-recipient cap counts sends to one number or email across every workspace, resends included.
+    |
+    */
+
+    'invites_per_recipient_per_day' => (int) env('SECURITY_INVITES_PER_RECIPIENT_PER_DAY', 3),
+
+    'invites_per_workspace_per_day' => (int) env('SECURITY_INVITES_PER_WORKSPACE_PER_DAY', 20),
+
 ];

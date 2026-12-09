@@ -36,13 +36,7 @@ class CurrentWorkspaceController extends Controller
             'to' => (string) $workspace,
         ]);
 
-        Cookie::queue(Cookie::make(
-            ResolveTenant::COOKIE,
-            (string) $workspace,
-            minutes: 60 * 24 * 365,
-            httpOnly: true,
-            sameSite: 'lax',
-        ));
+        Cookie::queue(ResolveTenant::cookieFor($workspace));
 
         // Only the picker was reached through a redirect that stored url.intended; the
         // header switcher stays on the page it was used from.

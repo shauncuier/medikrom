@@ -9,6 +9,9 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReadAllNotificationsController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\Workspaces\AcceptInvitationController;
+use App\Http\Controllers\Workspaces\MemberController;
+use App\Http\Controllers\Workspaces\OnboardingController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -48,6 +51,28 @@ Route::middleware(['auth', 'verified', 'tenant:optional'])->group(function () {
     Route::patch('notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification')->name('notifications.update');
     Route::post('notifications/read-all', [ReadAllNotificationsController::class, 'store'])->name('notifications.read-all.store');
 });
+
+// Onboarding (F1 steps 4–5): no workspace yet, so no tenant context.
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('onboarding/doctor', [OnboardingController::class, 'showDoctor'])->name('onboarding.doctor.show');
+    Route::post('onboarding/doctor/details', [OnboardingController::class, 'storeDetails'])->name('onboarding.doctor.details');
+    Route::post('onboarding/doctor', [OnboardingController::class, 'storeDoctor'])->middleware('throttle:10,1')->name('onboarding.doctor.store');
+    Route::get('onboarding/assistant', [OnboardingController::class, 'assistant'])->name('onboarding.assistant');
+});
+
+// Invitation links (F3). Opening one is open to anyone holding the token and throttled per IP
+// against guessing; joining needs a verified account and is an explicit POST. No tenant
+// middleware: the visitor is not a member of the inviting workspace yet.
+Route::get('invitations/{token}', [AcceptInvitationController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('invitations.show');
+Route::post('invitations/{token}', [AcceptInvitationController::class, 'store'])
+    ->middleware(['auth', 'verified', 'throttle:10,1'])
+    ->name('invitations.accept');
+
+Route::post('workspace/leave', [MemberController::class, 'leave'])
+    ->middleware(['auth', 'verified', 'tenant'])
+    ->name('workspace.leave');
 
 // Switching checks the memberships itself; an old or revoked X-Tenant must not block it.
 Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])

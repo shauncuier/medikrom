@@ -140,7 +140,7 @@ final class OtpService
         ];
 
         if ($ip !== null) {
-            $caps['otp:ip:'.self::hashIp($ip)] = [self::MAX_SENDS_PER_HOUR, 3600];
+            $caps['otp:ip:'.self::hashIp($ip)] = [config()->integer('security.otp_sends_per_hour_per_ip'), 3600];
         }
 
         $claimed = [];

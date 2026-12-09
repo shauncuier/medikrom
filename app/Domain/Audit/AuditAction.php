@@ -24,4 +24,14 @@ enum AuditAction: string
     case AuthPhoneVerified = 'auth.phone_verified';
     case SecurityUnprovenCredentialsCleared = 'security.unproven_credentials_cleared';
     case UserUnverifiedPhonePurged = 'user.unverified_phone_purged';
+    case WorkspacePracticeCreated = 'workspace.practice_created';
+    case SecurityBmdcDuplicate = 'security.bmdc_duplicate';
+    case WorkspaceInvitationCreated = 'workspace.invitation_created';
+    case WorkspaceInvitationResent = 'workspace.invitation_resent';
+    case WorkspaceInvitationRevoked = 'workspace.invitation_revoked';
+    case WorkspaceMemberJoined = 'workspace.member_joined';
+    case WorkspaceMemberRemoved = 'workspace.member_removed';
+    case WorkspaceRoleChanged = 'workspace.role_changed';
+    case SecurityInvitationMismatch = 'security.invitation_mismatch';
+    case WorkspacePracticeRenamed = 'workspace.practice_renamed';
 }
