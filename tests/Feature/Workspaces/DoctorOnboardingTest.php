@@ -6,6 +6,9 @@ use App\Domain\Auth\PlatformRole;
 use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Tenancy\Tenancy;
+use App\Domain\Workspaces\BmdcNumber;
+use App\Domain\Workspaces\Onboarding\CreatePractice;
+use App\Domain\Workspaces\Onboarding\PracticeAlreadyExists;
 use App\Http\Middleware\ResolveTenant;
 use App\Models\User;
 
@@ -178,18 +181,18 @@ it('shows the assistant path explaining how to join with an invitation', functio
 
 it('treats a double submit as already onboarded instead of failing', function () {
     $user = User::factory()->withPhone()->create();
-    $create = app(App\Domain\Workspaces\Onboarding\CreatePractice::class);
+    $create = app(CreatePractice::class);
 
     $create($user, ['name_en' => 'Karim', 'name_bn' => null, 'bmdc_number' => 'A-1', 'specialty' => 'Medicine'], 'en');
 
     expect(fn () => $create($user, ['name_en' => 'Karim', 'name_bn' => null, 'bmdc_number' => 'A-2', 'specialty' => 'Medicine'], 'en'))
-        ->toThrow(App\Domain\Workspaces\Onboarding\PracticeAlreadyExists::class);
+        ->toThrow(PracticeAlreadyExists::class);
 
     expect(DoctorProfile::query()->count())->toBe(1);
 });
 
 it('ignores leading zeros in the BMDC number when checking uniqueness, but stores it as typed', function () {
-    DoctorProfile::factory()->create(['bmdc_number' => 'A-12345', 'bmdc_key' => App\Domain\Workspaces\BmdcNumber::key('A-12345')]);
+    DoctorProfile::factory()->create(['bmdc_number' => 'A-12345', 'bmdc_key' => BmdcNumber::key('A-12345')]);
     $user = User::factory()->withPhone()->create();
 
     $this->actingAs($user)->post(route('onboarding.doctor.store'), onboardingInput(['bmdc_number' => 'A-0012345']))
@@ -204,10 +207,23 @@ it('ignores leading zeros in the BMDC number when checking uniqueness, but store
 });
 
 it('builds the BMDC key from letters and digit runs without leading zeros', function (string $typed, string $key) {
-    expect(App\Domain\Workspaces\BmdcNumber::key(App\Domain\Workspaces\BmdcNumber::normalize($typed)))->toBe($key);
+    expect(BmdcNumber::key(BmdcNumber::normalize($typed)))->toBe($key);
 })->with([
     ['A-012345', 'A12345'],
     ['00123', '123'],
     ['A-0', 'A0'],
-    ['B 007/01', 'B71'],
+    ['B 007/01', 'B701'],
 ]);
+
+it('recomputes stored BMDC keys without leading zeros, and stops on a collision', function () {
+    $migration = require database_path('migrations/2026_12_09_140105_recompute_bmdc_keys_without_leading_zeros.php');
+    $profile = DoctorProfile::factory()->create(['bmdc_number' => 'A-012345', 'bmdc_key' => 'A012345']);
+
+    $migration->up();
+    expect($profile->fresh()->bmdc_key)->toBe('A12345');
+
+    DoctorProfile::factory()->create(['bmdc_number' => 'B-01', 'bmdc_key' => 'B01']);
+    DoctorProfile::factory()->create(['bmdc_number' => 'B-1', 'bmdc_key' => 'B1']);
+
+    expect(fn () => $migration->up())->toThrow(RuntimeException::class);
+});

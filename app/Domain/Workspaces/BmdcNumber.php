@@ -7,7 +7,8 @@ use App\Support\BanglaDigits;
 /**
  * BMDC registration numbers: Latin letters and digits, optionally split by spaces, hyphens or
  * slashes. Stored as entered (trimmed, upper-cased, Latin digits); uniqueness is checked on the
- * key, which keeps only letters and digits, so "A-12345" and "a 12345" are the same doctor.
+ * key, which keeps only letters and digits and drops leading zeros, so "A-12345", "a 12345" and
+ * "A-012345" are the same doctor.
  */
 final class BmdcNumber
 {
@@ -29,8 +30,11 @@ final class BmdcNumber
             && preg_match('/\d/', $normalized) === 1;
     }
 
+    /** Letters and digits only, with leading zeros dropped from each run of digits: A-012345 → A12345. */
     public static function key(string $normalized): string
     {
-        return preg_replace('/[^A-Z0-9]/', '', $normalized) ?? '';
+        $key = preg_replace('/[^A-Z0-9]/', '', $normalized) ?? '';
+
+        return preg_replace_callback('/\d+/', fn (array $digits) => ltrim($digits[0], '0') === '' ? '0' : ltrim($digits[0], '0'), $key) ?? $key;
     }
 }
