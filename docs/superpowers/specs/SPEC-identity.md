@@ -129,3 +129,10 @@ Security fix wave 1 (2026-12-09):
 19. **OTP limits** are claimed with atomic increments and include a daily cap per number (10, `SECURITY_OTP_SENDS_PER_DAY`).
 20. **Lockout DoS** (anyone can lock a known account for 15 minutes) is an accepted V1 risk; see docs/STATUS.md for the suggested mitigation.
 21. **Trusted proxies** come from `TRUSTED_PROXIES` via `config/trustedproxy.php` (empty = none).
+
+Security fix wave 2 (2026-12-09):
+
+22. **Equal hashing work on every sign-in path:** locked accounts (known or unknown) and unknown identifiers check a dummy hash made once with the configured hasher and cost and cached per hashing config.
+23. **Failure counting** on real accounts is a compare-and-swap on (`failed_logins`, `last_failed_at`); a count with no `last_failed_at` has expired.
+24. **Stale account deletion** (sign-up replacement and the daily purge) deletes through the scope, so an account verified between read and delete survives; each deletion is audited `user.unverified_phone_purged` (`trigger` only). Staleness counts from `created_at`.
+25. **Untrusted forwarding:** production logs a critical message (at most hourly) when `X-Forwarded-For` arrives while `TRUSTED_PROXIES` is empty. Setting it is a release blocker.
