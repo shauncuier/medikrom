@@ -51,4 +51,16 @@ return [
 
     'otp_sends_per_day_per_number' => (int) env('SECURITY_OTP_SENDS_PER_DAY', 10),
 
+    /*
+    |--------------------------------------------------------------------------
+    | SMS codes per IP address per hour
+    |--------------------------------------------------------------------------
+    |
+    | Across every number, sign-up and password reset. The Playwright suite signs up many phone
+    | accounts from 127.0.0.1 (doctors and invited assistants) and raises it there only.
+    |
+    */
+
+    'otp_sends_per_hour_per_ip' => (int) env('SECURITY_OTP_SENDS_PER_HOUR_PER_IP', 5),
+
 ];

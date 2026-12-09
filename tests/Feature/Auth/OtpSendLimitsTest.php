@@ -88,6 +88,18 @@ test('the daily cap is configurable', function () {
     expect(app(OtpService::class)->send($this->user->phone, OtpPurpose::Signup, $this->user, '10.0.0.1')->sent())->toBeFalse();
 });
 
+test('one IP address gets five codes an hour across numbers by default, and the cap is configurable', function (?int $configured, int $allowed) {
+    if ($configured !== null) {
+        config(['security.otp_sends_per_hour_per_ip' => $configured]);
+    }
+
+    foreach (range(1, $allowed) as $send) {
+        expect(app(OtpService::class)->send(sprintf('+88017120000%02d', $send), OtpPurpose::Signup, null, '10.0.0.7')->sent())->toBeTrue();
+    }
+
+    expect(app(OtpService::class)->send('+8801712000099', OtpPurpose::Signup, null, '10.0.0.7')->sent())->toBeFalse();
+})->with(['default' => [null, 5], 'raised' => [8, 8]]);
+
 test('a refused send does not use up the other limits or the resend wait', function () {
     config(['security.otp_sends_per_day_per_number' => 1]);
     $other = User::factory()->unverifiedPhone()->create(['phone' => '+8801712345679']);
