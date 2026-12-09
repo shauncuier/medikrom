@@ -5,27 +5,27 @@ Sources: [`BUILD-SPEC.md`](../../BUILD-SPEC.md), [`ROADMAP.md`](../../ROADMAP.md
 
 Each module gets its own spec, named `SPEC-<module-id>.md` in this folder, written in build order. Module ids are stable and never renamed.
 
-| Module id            | Responsibility                                                                                              | Depends on                                            | Status                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------- |
-| `foundation`         | Tenancy wall, permissions matrix, EN/BN i18n, API error envelope, brand & design system                     | —                                                     | ✅ done (Phase 0–1.5)                    |
-| `audit-log`          | Append-only audit of sensitive actions (DB-enforced), replaces the `tenancy.system` log line                | foundation                                            | ✅ done                                  |
-| `identity`           | Accounts, phone/email login, SMS OTP, lockout, sessions list, MFA, password flows                           | foundation, notifications                             | ✅ done                                  |
-| `notifications`      | SMS (BTRC aggregator), email, in-app inbox; EN/BN templates; queued sends; delivery logs; no clinical text  | foundation                                            | ✅ done                                  |
-| `files`              | Private file storage, type/size limits, virus scan (fail closed), short-lived signed URLs                   | foundation, audit-log                                 | planned                                  |
-| `workspaces`         | Create practice (and later org), memberships & roles, invitations, onboarding wizard, last-owner rule       | identity                                              | ✅ done                                  |
-| `doctor-profile`     | Doctor profile, BMDC number, specialties, signature image, **verification document upload** + review status | workspaces, files                                     | planned                                  |
-| `chambers-schedules` | Chambers, fees, weekly schedules, capacity, reserved serials, overlap guard, holidays, leave                | doctor-profile                                        | planned                                  |
-| `patients`           | Patient registration & search, patient codes, allergies, vitals, care relationship                          | workspaces, audit-log                                 | planned                                  |
-| `front-desk`         | Sessions, serial numbers (never reused), walk-ins, queue status machine, now-serving display, SMS serials   | chambers-schedules, patients, notifications           | planned                                  |
-| `medicines`          | DGDA catalogue import, search (Laravel first, Go later), doctor usage learning, custom medicines            | foundation                                            | planned                                  |
-| `prescriptions`      | Builder, sign-off checks, immutable versions, amend/void, pads, PDF, QR verify page                         | patients, doctor-profile, medicines, files, audit-log | planned                                  |
-| `billing`            | Plans & entitlements, trial, manual bKash/Nagad/bank payments, invoices, lifecycle job                      | workspaces, notifications, audit-log                  | planned                                  |
-| `admin-console`      | Super-admin: verification queue, payment confirmation, users, workspaces, audit viewer                      | doctor-profile, billing, audit-log                    | planned                                  |
-| `offline-desk`       | PWA shell, local queue, sync commands, reserved offline serial blocks                                       | front-desk                                            | planned                                  |
-| `online-booking`     | Patient-facing online serials, guest booking, patient portal, waiting list, shared-history consent          | front-desk, identity, notifications                   | planned                                  |
-| `public-directory`   | Public doctor search & profiles (verified only), ranking, SEO EN/BN                                         | doctor-profile, chambers-schedules                    | planned                                  |
-| `organizations`      | Clinic/hospital workspaces: branches, departments, multi-doctor desk, org roles, reports                    | workspaces, front-desk, billing                       | planned                                  |
-| `clinic-server`      | Go `clinic-agent`, clinic PC mode, backups/restore, mobile & desktop apps                                   | offline-desk, prescriptions                           | later                                    |
+| Module id            | Responsibility                                                                                              | Depends on                                            | Status                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------- |
+| `foundation`         | Tenancy wall, permissions matrix, EN/BN i18n, API error envelope, brand & design system                     | —                                                     | ✅ done (Phase 0–1.5) |
+| `audit-log`          | Append-only audit of sensitive actions (DB-enforced), replaces the `tenancy.system` log line                | foundation                                            | ✅ done               |
+| `identity`           | Accounts, phone/email login, SMS OTP, lockout, sessions list, MFA, password flows                           | foundation, notifications                             | ✅ done               |
+| `notifications`      | SMS (BTRC aggregator), email, in-app inbox; EN/BN templates; queued sends; delivery logs; no clinical text  | foundation                                            | ✅ done               |
+| `files`              | Private file storage, type/size limits, virus scan (fail closed), short-lived signed URLs                   | foundation, audit-log                                 | planned               |
+| `workspaces`         | Create practice (and later org), memberships & roles, invitations, onboarding wizard, last-owner rule       | identity                                              | ✅ done               |
+| `doctor-profile`     | Doctor profile, BMDC number, specialties, signature image, **verification document upload** + review status | workspaces, files                                     | planned               |
+| `chambers-schedules` | Chambers, fees, weekly schedules, capacity, reserved serials, overlap guard, holidays, leave                | doctor-profile                                        | planned               |
+| `patients`           | Patient registration & search, patient codes, allergies, vitals, care relationship                          | workspaces, audit-log                                 | planned               |
+| `front-desk`         | Sessions, serial numbers (never reused), walk-ins, queue status machine, now-serving display, SMS serials   | chambers-schedules, patients, notifications           | planned               |
+| `medicines`          | DGDA catalogue import, search (Laravel first, Go later), doctor usage learning, custom medicines            | foundation                                            | planned               |
+| `prescriptions`      | Builder, sign-off checks, immutable versions, amend/void, pads, PDF, QR verify page                         | patients, doctor-profile, medicines, files, audit-log | planned               |
+| `billing`            | Plans & entitlements, trial, manual bKash/Nagad/bank payments, invoices, lifecycle job                      | workspaces, notifications, audit-log                  | planned               |
+| `admin-console`      | Super-admin: verification queue, payment confirmation, users, workspaces, audit viewer                      | doctor-profile, billing, audit-log                    | planned               |
+| `offline-desk`       | PWA shell, local queue, sync commands, reserved offline serial blocks                                       | front-desk                                            | planned               |
+| `online-booking`     | Patient-facing online serials, guest booking, patient portal, waiting list, shared-history consent          | front-desk, identity, notifications                   | planned               |
+| `public-directory`   | Public doctor search & profiles (verified only), ranking, SEO EN/BN                                         | doctor-profile, chambers-schedules                    | planned               |
+| `organizations`      | Clinic/hospital workspaces: branches, departments, multi-doctor desk, org roles, reports                    | workspaces, front-desk, billing                       | planned               |
+| `clinic-server`      | Go `clinic-agent`, clinic PC mode, backups/restore, mobile & desktop apps                                   | offline-desk, prescriptions                           | later                 |
 
 Dependencies point one way only; no cycles.
 
