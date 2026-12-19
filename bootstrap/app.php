@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\RequireProvenPhone;
 use App\Http\Middleware\RequireStaffMfa;
+use App\Http\Middleware\RequireSuperAdmin;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleRegistration;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant' => ResolveTenant::class,
             'perm' => RequirePermission::class,
+            'super-admin' => RequireSuperAdmin::class,
             // Phone accounts verify by SMS code, email accounts by link.
             'verified' => EnsureAccountIsVerified::class,
         ]);

@@ -37,6 +37,32 @@ return [
                 ],
             ],
         ],
+
+        'doctor' => [
+            'verification_submitted' => [
+                'inbox' => [
+                    'title' => 'Verification waiting for review',
+                    'body' => ':doctor sent documents for verification.',
+                ],
+            ],
+            'verification_approved' => [
+                'sms' => 'Your Medikrom profile is verified.',
+                'mail' => [
+                    'subject' => 'Your Medikrom profile is verified',
+                    'body' => 'Your Medikrom profile is verified.',
+                ],
+                'inbox' => [
+                    'title' => 'Profile verified',
+                    'body' => 'Your documents were approved. Your profile is verified.',
+                ],
+            ],
+            'verification_needs_changes' => [
+                'inbox' => [
+                    'title' => 'Verification needs changes',
+                    'body' => 'Open Settings, then Verification, to see what to change.',
+                ],
+            ],
+        ],
     ],
 
     'fallback' => [

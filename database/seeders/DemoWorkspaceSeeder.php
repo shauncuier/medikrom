@@ -31,6 +31,8 @@ class DemoWorkspaceSeeder extends Seeder
         $accounts = $this->user('Demo Accountant', 'accounts@example.com');
         $doctor = $this->user('Dr. Demo', 'doctor@example.com');
         $patient = $this->user('Demo Patient', 'patient@example.com');
+        // Platform staff: reviews doctor verifications at /admin/verifications.
+        $superAdmin = $this->user('Demo Super Admin', 'superadmin@example.com');
 
         $this->joinClinic($clinic, $owner, OrganizationRole::Owner);
         $this->joinClinic($clinic, $admin, OrganizationRole::Admin);
@@ -48,6 +50,7 @@ class DemoWorkspaceSeeder extends Seeder
 
         UserRole::firstOrCreate(['user_id' => $doctor->id, 'role' => PlatformRole::Doctor]);
         UserRole::firstOrCreate(['user_id' => $patient->id, 'role' => PlatformRole::Patient]);
+        UserRole::firstOrCreate(['user_id' => $superAdmin->id, 'role' => PlatformRole::SuperAdmin]);
 
         // Written straight to the inbox: notify() would also queue an email.
         $admin->notifications()->firstOrCreate(
