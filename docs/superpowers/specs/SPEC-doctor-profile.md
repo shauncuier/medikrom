@@ -1,6 +1,6 @@
 # Spec: doctor-profile — V1 (includes the doctor document upload)
 
-Status: **approved by default** 2026-12-07. Module id: `doctor-profile` ([capability map](capability-map.md)). Depends on `workspaces` (minimal profile created at onboarding), `files`, `audit-log`, `notifications`.
+Status: **implemented** 2026-12-20 (approved by default 2026-12-07). Deviations and choices where the spec was silent are listed under [Implementation notes](#implementation-notes). Module id: `doctor-profile` ([capability map](capability-map.md)). Depends on `workspaces` (minimal profile created at onboarding), `files`, `audit-log`, `notifications`.
 Sources: [`BUILD-SPEC.md`](../../BUILD-SPEC.md) §11; [`USER-FLOWS.md`](../../USER-FLOWS.md) **F4** (verification upload), F14 (admin review); [`DESIGN-SYSTEM.md`](../../DESIGN-SYSTEM.md) §7.9–7.10; mockup board "Doctor verification upload".
 
 ## Assumptions
@@ -71,3 +71,18 @@ Feature: profile update permissions; upload each slot (fake scanner) incl. rejec
 ## Out of Scope
 
 Public directory listing (`public-directory`), chambers (`chambers-schedules`), full admin console (`admin-console`), automated BMDC checks.
+
+## Implementation notes
+
+Built 2026-12-20 on branch `doctor-profile`. Code: `app/Domain/Doctors/` (`Actions/`, `Verification/`, `Policies/`, `Models/{Specialization,VerificationRequest}`), `app/Http/Controllers/Doctors/`, `app/Http/Controllers/Admin/VerificationReviewController.php`, pages `settings/{doctor-profile,verification}`, `admin/verifications/{index,show}`, components `document-upload-slot`, `verification-status-card`; tests `tests/Feature/Doctors/*`, `e2e/verification.spec.ts`.
+
+- **Who:** both pages are for the practice's own doctor (`doctor_profiles.user_id`), not for every holder of `tenant:update`: co-owners and receptionists get 403, organization workspaces 404. Only the doctor and admins may see verification files (`FileAssetPolicy`), so a co-owner could not have used the page anyway.
+- **Specialties:** 24 seeded entries (`SpecializationSeeder`, Bangla first draft), up to 5 per doctor. The "Other" free text is the existing `specialty` column (onboarding's main specialty), labelled "Other specialty".
+- **Request lifecycle:** `verification_requests.status` is `draft` → `submitted` → `approved` / `needs_changes`; withdrawing returns `submitted` to `draft`. At most one draft or submitted request per doctor (partial unique index). After "needs changes" the next upload starts a new draft from the reviewed request's documents, so the reviewed request keeps its history. Profile status (`doctor_profiles.verification_status`) mirrors it: not_submitted / under_review / verified / needs_changes.
+- **BMDC number:** changing it while under review or after "needs changes" resets to "Not submitted" (a submitted request goes back to draft) and audits `doctor.bmdc_changed` plus `doctor.verification_reset` (`reason`, `from`); the number itself is never in metadata. Another spelling of the same number ("a 012345" for "A-12345") is not a change. Locked once verified. A number another profile holds is refused and audited `security.bmdc_duplicate`, as in onboarding.
+- **Audit actions added:** `doctor.bmdc_changed`, `doctor.verification_reset`, `doctor.verification_submitted` (`documents` count), `doctor.verification_withdrawn`, `doctor.verification_approved`, `doctor.verification_rejected`; all with the practice as workspace. The admin note stays out of the audit row.
+- **Notifications:** submit → in-app `doctor.verification_submitted` to every super admin (doctor name only). Approve → in-app plus SMS "আপনার মেডিক্রম প্রোফাইল যাচাই হয়েছে।" (English "Your Medikrom profile is verified.") for phone accounts, email for email-only accounts. Needs changes → in-app only; the note shows on the status card, not in the notification.
+- **Admin review:** `/admin/verifications` answers 404 to everyone but super admins (`super-admin` middleware). Every read runs inside `Tenancy::system()` (audited). Documents are served through a separate signed, 5-minute route (`admin.verifications.document`) that enters system mode and reuses `Files::response` (extracted from `ServeFileController`), auditing `file.viewed`. A super admin cannot review their own request. MFA comes from `RequireStaffMfa`, so it follows `security.require_mfa_for_staff` (on in production) rather than being always on.
+- **Upload slot:** "Take photo" opens the rear camera (`capture="environment"`), "Choose file" takes JPG/PNG/PDF. Images over 1.5 MB are re-encoded client-side to JPEG with the longer side at most 1600 px. Offline handling is best effort: the slot shows "Will upload when online" and retries on the browser's `online` event while the tab stays open; a reload loses the pending file.
+- **Photo and signature:** stored with the practice as workspace (members may read them). Replacing one keeps the old file, because prescriptions already printed may show the old signature.
+- **Route names** are `doctor-profile.*` and `doctor-verification.*`: `RequireStaffMfa` exempts `verification.*` (email verification), so `verification.*` would have skipped MFA.

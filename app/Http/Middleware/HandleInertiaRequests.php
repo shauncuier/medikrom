@@ -2,9 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Auth\PlatformRole;
+use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Tenancy\Permission;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\WorkspaceMembership;
+use App\Domain\Tenancy\WorkspaceType;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -57,6 +60,8 @@ class HandleInertiaRequests extends Middleware
                 fn (Permission $permission) => $permission->value,
                 app(TenantContext::class)->permissions(),
             ),
+            'isPracticeDoctor' => fn () => $this->isPracticeDoctor($request),
+            'isSuperAdmin' => fn () => $request->user()?->hasPlatformRole(PlatformRole::SuperAdmin) ?? false,
             'unreadNotifications' => fn () => $request->user()?->unreadNotifications()->count(),
             'locale' => fn () => app()->getLocale(),
             'translations' => $this->translations($request),
@@ -75,6 +80,17 @@ class HandleInertiaRequests extends Middleware
         $switched = array_filter($seen, fn (string $once) => str_starts_with($once, 'translations.') && $once !== $key);
 
         return Inertia::once(fn () => trans('app'))->as($key)->fresh($switched !== []);
+    }
+
+    /** Whether the current workspace is the signed-in user's own practice (doctor profile and verification pages). */
+    private function isPracticeDoctor(Request $request): bool
+    {
+        $workspace = app(TenantContext::class)->workspace();
+        $user = $request->user();
+
+        return $user instanceof User
+            && $workspace?->type === WorkspaceType::Practice
+            && DoctorProfile::query()->whereKey($workspace->id)->where('user_id', $user->id)->exists();
     }
 
     private function currentWorkspace(Request $request): ?WorkspaceMembership

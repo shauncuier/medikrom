@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -103,6 +104,31 @@ final class Files
     public static function temporaryUrl(FileAsset $file, int $minutes = 5): string
     {
         return URL::temporarySignedRoute('files.show', now()->addMinutes($minutes), ['file' => $file->getKey()]);
+    }
+
+    /**
+     * Streams an authorized file inline with locked-down headers, auditing the read when its purpose
+     * requires it. Callers authorize first (FileAssetPolicy).
+     */
+    public static function response(FileAsset $file): StreamedResponse
+    {
+        $disk = Storage::disk($file->disk);
+        abort_unless($disk->exists($file->path), 404);
+
+        if ($file->purpose->auditsViews()) {
+            Audit::record(AuditAction::FileViewed, $file, ['purpose' => $file->purpose->value], workspace: $file->workspace());
+        }
+
+        $response = $disk->response($file->path, $file->downloadName(), [
+            'Content-Type' => $file->mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
+            'Cache-Control' => 'private, no-store',
+        ]);
+
+        $response->headers->set('Content-Disposition', 'inline; filename="'.$file->downloadName().'"');
+
+        return $response;
     }
 
     /** @throws ValidationException when a non-real scanner is configured outside local/testing/e2e */

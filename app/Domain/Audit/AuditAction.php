@@ -34,4 +34,10 @@ enum AuditAction: string
     case WorkspaceRoleChanged = 'workspace.role_changed';
     case SecurityInvitationMismatch = 'security.invitation_mismatch';
     case WorkspacePracticeRenamed = 'workspace.practice_renamed';
+    case DoctorBmdcChanged = 'doctor.bmdc_changed';
+    case DoctorVerificationReset = 'doctor.verification_reset';
+    case DoctorVerificationSubmitted = 'doctor.verification_submitted';
+    case DoctorVerificationWithdrawn = 'doctor.verification_withdrawn';
+    case DoctorVerificationApproved = 'doctor.verification_approved';
+    case DoctorVerificationRejected = 'doctor.verification_rejected';
 }

@@ -31,5 +31,11 @@ test('audit action values are pinned: stored rows reference them', function () {
         ['WorkspaceRoleChanged', 'workspace.role_changed'],
         ['SecurityInvitationMismatch', 'security.invitation_mismatch'],
         ['WorkspacePracticeRenamed', 'workspace.practice_renamed'],
+        ['DoctorBmdcChanged', 'doctor.bmdc_changed'],
+        ['DoctorVerificationReset', 'doctor.verification_reset'],
+        ['DoctorVerificationSubmitted', 'doctor.verification_submitted'],
+        ['DoctorVerificationWithdrawn', 'doctor.verification_withdrawn'],
+        ['DoctorVerificationApproved', 'doctor.verification_approved'],
+        ['DoctorVerificationRejected', 'doctor.verification_rejected'],
     ]);
 });

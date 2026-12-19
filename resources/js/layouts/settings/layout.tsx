@@ -7,6 +7,8 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editDoctorProfile } from '@/routes/doctor-profile';
+import { show as showVerification } from '@/routes/doctor-verification';
 import { edit as editPractice } from '@/routes/practice';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -40,10 +42,24 @@ const accountNavItems: NavItem[] = [
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const t = useT();
-    const { workspace, permissions } = usePage().props;
+    const { workspace, permissions, isPracticeDoctor } = usePage().props;
     const inPractice = workspace?.type === 'practice';
     const sidebarNavItems: NavItem[] = [
         ...accountNavItems,
+        ...(inPractice && isPracticeDoctor
+            ? [
+                  {
+                      title: 'doctor_profile.title',
+                      href: editDoctorProfile(),
+                      icon: null,
+                  },
+                  {
+                      title: 'verification.title',
+                      href: showVerification(),
+                      icon: null,
+                  },
+              ]
+            : []),
         ...(inPractice
             ? [{ title: 'practice.title', href: editPractice(), icon: null }]
             : []),

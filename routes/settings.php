@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Doctors\ProfileController as DoctorProfileController;
+use App\Http\Controllers\Doctors\VerificationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\SessionsController;
@@ -56,6 +58,19 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     // Every member sees the practice page (it holds "Leave practice"); only tenant:update renames.
     Route::get('settings/practice', [PracticeSettingsController::class, 'edit'])->middleware('perm:tenant:read')->name('practice.edit');
     Route::patch('settings/practice', [PracticeSettingsController::class, 'update'])->middleware('perm:tenant:update')->name('practice.update');
+
+    // The practice's own doctor only (checked in the controllers). Route names avoid "verification.*",
+    // which RequireStaffMfa exempts for email verification. Each throttle names its own prefix: an
+    // unprefixed throttle is keyed by user alone, so all of them would share one counter.
+    Route::get('settings/doctor-profile', [DoctorProfileController::class, 'edit'])->name('doctor-profile.edit');
+    Route::patch('settings/doctor-profile', [DoctorProfileController::class, 'update'])->name('doctor-profile.update');
+    Route::post('settings/doctor-profile/photo', [DoctorProfileController::class, 'updatePhoto'])->middleware('throttle:10,1,doctor-images')->name('doctor-profile.photo');
+    Route::post('settings/doctor-profile/signature', [DoctorProfileController::class, 'updateSignature'])->middleware('throttle:10,1,doctor-images')->name('doctor-profile.signature');
+
+    Route::get('settings/verification', [VerificationController::class, 'show'])->name('doctor-verification.show');
+    Route::post('settings/verification/documents/{slot}', [VerificationController::class, 'upload'])->middleware('throttle:20,1,doctor-documents')->name('doctor-verification.upload');
+    Route::post('settings/verification/submit', [VerificationController::class, 'submit'])->middleware('throttle:6,1,doctor-verification')->name('doctor-verification.submit');
+    Route::post('settings/verification/withdraw', [VerificationController::class, 'withdraw'])->middleware('throttle:6,1,doctor-verification')->name('doctor-verification.withdraw');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

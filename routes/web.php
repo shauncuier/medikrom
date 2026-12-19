@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\VerificationReviewController;
 use App\Http\Controllers\Auth\PhonePasswordResetController;
 use App\Http\Controllers\Auth\VerifyPhoneController;
 use App\Http\Controllers\CurrentWorkspaceController;
@@ -84,5 +85,19 @@ Route::post('workspaces/current', [CurrentWorkspaceController::class, 'store'])
 Route::get('files/{file}', ServeFileController::class)
     ->middleware(['signed', 'auth'])
     ->name('files.show');
+
+// Minimal verification review for super admins (404 for everyone else). Document links are signed;
+// the signature is checked before auth, like files.show.
+Route::middleware(['auth', 'verified', 'super-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('verifications', [VerificationReviewController::class, 'index'])->name('verifications.index');
+    Route::get('verifications/{verificationRequest}', [VerificationReviewController::class, 'show'])->whereUuid('verificationRequest')->name('verifications.show');
+    Route::post('verifications/{verificationRequest}/approve', [VerificationReviewController::class, 'approve'])->whereUuid('verificationRequest')->name('verifications.approve');
+    Route::post('verifications/{verificationRequest}/needs-changes', [VerificationReviewController::class, 'requestChanges'])->whereUuid('verificationRequest')->name('verifications.needs-changes');
+});
+
+Route::get('admin/verifications/{verificationRequest}/documents/{slot}', [VerificationReviewController::class, 'document'])
+    ->whereUuid('verificationRequest')
+    ->middleware(['signed', 'auth', 'verified', 'super-admin'])
+    ->name('admin.verifications.document');
 
 require __DIR__.'/settings.php';
