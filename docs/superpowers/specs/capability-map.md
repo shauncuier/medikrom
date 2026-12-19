@@ -14,7 +14,7 @@ Each module gets its own spec, named `SPEC-<module-id>.md` in this folder, writt
 | `files`              | Private file storage, type/size limits, virus scan (fail closed), short-lived signed URLs                   | foundation, audit-log                                 | ✅ done               |
 | `workspaces`         | Create practice (and later org), memberships & roles, invitations, onboarding wizard, last-owner rule       | identity                                              | ✅ done               |
 | `doctor-profile`     | Doctor profile, BMDC number, specialties, signature image, **verification document upload** + review status | workspaces, files                                     | ✅ done               |
-| `chambers-schedules` | Chambers, fees, weekly schedules, capacity, reserved serials, overlap guard, holidays, leave                | doctor-profile                                        | planned               |
+| `chambers-schedules` | Chambers, fees, weekly schedules, capacity, reserved serials, overlap guard, holidays, leave                | doctor-profile                                        | ✅ done               |
 | `patients`           | Patient registration & search, patient codes, allergies, vitals, care relationship                          | workspaces, audit-log                                 | planned               |
 | `front-desk`         | Sessions, serial numbers (never reused), walk-ins, queue status machine, now-serving display, SMS serials   | chambers-schedules, patients, notifications           | planned               |
 | `medicines`          | DGDA catalogue import, search (Laravel first, Go later), doctor usage learning, custom medicines            | foundation                                            | planned               |
@@ -60,6 +60,7 @@ Notes on the order:
 | `workspaces` → everything tenant-scoped                         | membership/role lookup (exists today: `User::workspaces()`, `TenantContext`)                |
 | `front-desk` → prescriptions, offline-desk, online-booking      | session/serial/appointment model and status machine                                         |
 | `doctor-profile` → prescriptions, directory, admin              | verification status; BMDC number; signature asset                                           |
+| `chambers-schedules` → front-desk, online-booking, directory    | `ChamberCalendar::closure()` / `schedulesOn()`; sittings with capacity and online serials   |
 
 ## Open questions for the owner
 

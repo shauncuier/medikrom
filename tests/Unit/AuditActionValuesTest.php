@@ -37,5 +37,16 @@ test('audit action values are pinned: stored rows reference them', function () {
         ['DoctorVerificationWithdrawn', 'doctor.verification_withdrawn'],
         ['DoctorVerificationApproved', 'doctor.verification_approved'],
         ['DoctorVerificationRejected', 'doctor.verification_rejected'],
+        ['ChamberCreated', 'chamber.created'],
+        ['ChamberUpdated', 'chamber.updated'],
+        ['ChamberArchived', 'chamber.archived'],
+        ['ChamberRestored', 'chamber.restored'],
+        ['ChamberHolidayAdded', 'chamber.holiday_added'],
+        ['ChamberHolidayRemoved', 'chamber.holiday_removed'],
+        ['ScheduleCreated', 'schedule.created'],
+        ['ScheduleUpdated', 'schedule.updated'],
+        ['ScheduleDeleted', 'schedule.deleted'],
+        ['DoctorLeaveAdded', 'doctor.leave_added'],
+        ['DoctorLeaveRemoved', 'doctor.leave_removed'],
     ]);
 });

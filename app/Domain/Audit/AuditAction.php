@@ -40,4 +40,15 @@ enum AuditAction: string
     case DoctorVerificationWithdrawn = 'doctor.verification_withdrawn';
     case DoctorVerificationApproved = 'doctor.verification_approved';
     case DoctorVerificationRejected = 'doctor.verification_rejected';
+    case ChamberCreated = 'chamber.created';
+    case ChamberUpdated = 'chamber.updated';
+    case ChamberArchived = 'chamber.archived';
+    case ChamberRestored = 'chamber.restored';
+    case ChamberHolidayAdded = 'chamber.holiday_added';
+    case ChamberHolidayRemoved = 'chamber.holiday_removed';
+    case ScheduleCreated = 'schedule.created';
+    case ScheduleUpdated = 'schedule.updated';
+    case ScheduleDeleted = 'schedule.deleted';
+    case DoctorLeaveAdded = 'doctor.leave_added';
+    case DoctorLeaveRemoved = 'doctor.leave_removed';
 }

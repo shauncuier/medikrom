@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Chambers\ChamberController;
+use App\Http\Controllers\Chambers\HolidayController;
+use App\Http\Controllers\Chambers\LeaveController;
+use App\Http\Controllers\Chambers\ScheduleController;
 use App\Http\Controllers\Doctors\ProfileController as DoctorProfileController;
 use App\Http\Controllers\Doctors\VerificationController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -71,6 +75,30 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::post('settings/verification/documents/{slot}', [VerificationController::class, 'upload'])->middleware('throttle:20,1,doctor-documents')->name('doctor-verification.upload');
     Route::post('settings/verification/submit', [VerificationController::class, 'submit'])->middleware('throttle:6,1,doctor-verification')->name('doctor-verification.submit');
     Route::post('settings/verification/withdraw', [VerificationController::class, 'withdraw'])->middleware('throttle:6,1,doctor-verification')->name('doctor-verification.withdraw');
+
+    // Chambers, schedules, holidays and leave (F5). Ids are resolved in the controllers, after the tenant context exists.
+    Route::middleware('perm:chamber:read')->group(function () {
+        Route::get('settings/chambers', [ChamberController::class, 'index'])->name('chambers.index');
+        Route::get('settings/chambers/{chamber}', [ChamberController::class, 'show'])->whereUuid('chamber')->name('chambers.show');
+        Route::get('settings/leave', [LeaveController::class, 'index'])->name('leave.index');
+    });
+
+    Route::middleware(['perm:chamber:manage', 'throttle:30,1,chambers'])->group(function () {
+        Route::post('settings/chambers', [ChamberController::class, 'store'])->name('chambers.store');
+        Route::patch('settings/chambers/{chamber}', [ChamberController::class, 'update'])->whereUuid('chamber')->name('chambers.update');
+        Route::post('settings/chambers/{chamber}/archive', [ChamberController::class, 'archive'])->whereUuid('chamber')->name('chambers.archive');
+        Route::post('settings/chambers/{chamber}/restore', [ChamberController::class, 'restore'])->whereUuid('chamber')->name('chambers.restore');
+        Route::post('settings/chambers/{chamber}/holidays', [HolidayController::class, 'store'])->whereUuid('chamber')->name('chambers.holidays.store');
+        Route::delete('settings/holidays/{holiday}', [HolidayController::class, 'destroy'])->whereUuid('holiday')->name('holidays.destroy');
+    });
+
+    Route::middleware(['perm:schedule:manage', 'throttle:30,1,schedules'])->group(function () {
+        Route::post('settings/chambers/{chamber}/schedules', [ScheduleController::class, 'store'])->whereUuid('chamber')->name('chambers.schedules.store');
+        Route::patch('settings/schedules/{schedule}', [ScheduleController::class, 'update'])->whereUuid('schedule')->name('schedules.update');
+        Route::delete('settings/schedules/{schedule}', [ScheduleController::class, 'destroy'])->whereUuid('schedule')->name('schedules.destroy');
+        Route::post('settings/leave', [LeaveController::class, 'store'])->name('leave.store');
+        Route::delete('settings/leave/{leave}', [LeaveController::class, 'destroy'])->whereUuid('leave')->name('leave.destroy');
+    });
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

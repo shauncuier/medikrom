@@ -1,13 +1,18 @@
 <?php
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditLog;
 use App\Domain\Auth\Models\UserRole;
 use App\Domain\Auth\PlatformRole;
+use App\Domain\Chambers\Models\Chamber;
+use App\Domain\Chambers\Models\DoctorChamber;
 use App\Domain\Doctors\Models\DoctorProfile;
 use App\Domain\Doctors\Models\PracticeMember;
 use App\Domain\Doctors\PracticeRole;
 use App\Domain\Organizations\Models\Organization;
 use App\Domain\Organizations\Models\OrganizationMember;
 use App\Domain\Organizations\OrganizationRole;
+use App\Domain\Tenancy\Tenancy;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\Workspace;
 use App\Domain\Tenancy\WorkspaceType;
@@ -121,4 +126,20 @@ function registeredDoctor(?User $doctor = null): DoctorProfile
     PracticeMember::factory()->for($practice, 'practiceDoctor')->for($doctor)->role(PracticeRole::Owner)->create();
 
     return $practice;
+}
+
+/** The practice's doctor sitting at a new chamber of that practice. */
+function practiceChamber(DoctorProfile $practice, array $attributes = []): DoctorChamber
+{
+    return Tenancy::system(function () use ($practice, $attributes) {
+        $chamber = Chamber::factory()->forPractice($practice)->create($attributes);
+
+        return DoctorChamber::factory()->forPractice($practice, $chamber)->create();
+    });
+}
+
+/** @return list<AuditLog> audit rows of one action, oldest first */
+function chamberAudits(AuditAction $action): array
+{
+    return Tenancy::system(fn () => AuditLog::query()->where('action', $action)->get()->all());
 }

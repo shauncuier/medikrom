@@ -7,8 +7,10 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { index as chambersIndex } from '@/routes/chambers';
 import { edit as editDoctorProfile } from '@/routes/doctor-profile';
 import { show as showVerification } from '@/routes/doctor-verification';
+import { index as leaveIndex } from '@/routes/leave';
 import { edit as editPractice } from '@/routes/practice';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -58,6 +60,16 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                       href: showVerification(),
                       icon: null,
                   },
+              ]
+            : []),
+        ...(inPractice && permissions.includes('chamber:read')
+            ? [
+                  {
+                      title: 'chambers.title',
+                      href: chambersIndex(),
+                      icon: null,
+                  },
+                  { title: 'leave.title', href: leaveIndex(), icon: null },
               ]
             : []),
         ...(inPractice
